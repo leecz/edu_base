@@ -1,0 +1,67 @@
+defmodule EduBaseWeb.HomeLive do
+  use EduBaseWeb, :live_view
+
+  alias EduBase.Accounts.User
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <div class="text-center">
+        <.header>
+          <%= if @current_scope && @current_scope.user do %>
+            你好，{User.name(@current_scope.user)}！
+          <% else %>
+            你好！
+          <% end %>
+          <:subtitle>
+            选择一个工具开始学习（无需登录；登录后可记录查词历史）
+          </:subtitle>
+        </.header>
+      </div>
+
+      <div class="mt-10 grid gap-6 sm:grid-cols-3">
+        <.tool_card
+          icon="hero-language"
+          title="中文词典"
+          description="查字、查词，观看笔顺动画"
+          ready={false}
+        />
+        <.tool_card
+          icon="hero-book-open"
+          title="英文词典"
+          description="查单词、看例句、听发音"
+          ready={false}
+        />
+        <.tool_card
+          icon="hero-clock"
+          title="查词历史"
+          description="回看你查过的字和单词"
+          ready={false}
+        />
+      </div>
+    </Layouts.app>
+    """
+  end
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok, socket}
+  end
+
+  attr :icon, :string, required: true
+  attr :title, :string, required: true
+  attr :description, :string, required: true
+  attr :ready, :boolean, default: false
+
+  defp tool_card(assigns) do
+    ~H"""
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm">
+      <.icon name={@icon} class="mx-auto size-10 text-primary" />
+      <h2 class="mt-4 text-xl font-semibold">{@title}</h2>
+      <p class="mt-2 text-sm text-base-content/70">{@description}</p>
+      <p :if={!@ready} class="mt-4 text-xs text-base-content/50">即将上线，敬请期待</p>
+    </div>
+    """
+  end
+end

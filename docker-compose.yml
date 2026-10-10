@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: edu_base
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ecto://postgres:postgres@db:5432/edu_base
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?请先设置 SECRET_KEY_BASE，可用 mix phx.gen.secret 生成}
+      PHX_HOST: ${PHX_HOST:-localhost}
+      PORT: 4000
+      DATA_DIR: /app/data
+    ports:
+      - "4000:4000"
+    volumes:
+      - app_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  app_data:
