@@ -1,0 +1,7 @@
+{ "index" : 1, "char" : "一", "strokes" : 1, "pinyin" : [ "yī" ], "radicals" : "一", "frequency" : 0, "structure" : "D0" },
+{ "index" : 100, "char" : "的", "strokes" : 8, "pinyin" : [ "de", "dí", "dì" ], "radicals" : "白", "frequency" : 0, "structure" : "H2" },
+{ "index" : 200, "char" : "永", "strokes" : 5, "pinyin" : [ "yǒng" ], "radicals" : "水", "frequency" : 0, "structure" : "D0" },
+{ "index" : 300, "char" : "学", "strokes" : 8, "pinyin" : [ "xué" ], "radicals" : "子", "frequency" : 0, "structure" : "B2" },
+{ "index" : 301, "char" : "习", "strokes" : 3, "pinyin" : [ "xí" ], "radicals" : "乙", "frequency" : 0, "structure" : "D0" },
+{ "index" : 400, "char" : "你", "strokes" : 7, "pinyin" : [ "nǐ" ], "radicals" : "亻", "frequency" : 0, "structure" : "H2" },
+{ "index" : 401, "char" : "好", "strokes" : 6, "pinyin" : [ "hǎo", "hào" ], "radicals" : "女", "frequency" : 0, "structure" : "H2" }

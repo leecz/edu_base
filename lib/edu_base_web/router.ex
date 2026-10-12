@@ -55,6 +55,7 @@ defmodule EduBaseWeb.Router do
     live_session :require_admin,
       on_mount: [{EduBaseWeb.UserAuth, :require_admin}] do
       live "/users", UserLive.Index, :index
+      live "/imports", ImportLive.Index, :index
     end
   end
 
@@ -66,6 +67,8 @@ defmodule EduBaseWeb.Router do
     live_session :current_user,
       on_mount: [{EduBaseWeb.UserAuth, :mount_current_scope}] do
       live "/", HomeLive, :index
+      live "/dictionary", DictionaryLive.Index, :index
+      live "/dictionary/zh/:query", DictionaryLive.Chinese.Show, :show
       live "/users/log-in", UserLive.Login, :new
     end
 

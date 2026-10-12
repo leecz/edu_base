@@ -25,19 +25,17 @@ defmodule EduBaseWeb.HomeLive do
           icon="hero-language"
           title="中文词典"
           description="查字、查词，观看笔顺动画"
-          ready={false}
+          href={~p"/dictionary?dict=zh"}
         />
         <.tool_card
           icon="hero-book-open"
           title="英文词典"
           description="查单词、看例句、听发音"
-          ready={false}
         />
         <.tool_card
           icon="hero-clock"
           title="查词历史"
           description="回看你查过的字和单词"
-          ready={false}
         />
       </div>
     </Layouts.app>
@@ -52,16 +50,36 @@ defmodule EduBaseWeb.HomeLive do
   attr :icon, :string, required: true
   attr :title, :string, required: true
   attr :description, :string, required: true
-  attr :ready, :boolean, default: false
+  attr :href, :string, default: nil
 
   defp tool_card(assigns) do
     ~H"""
-    <div class="rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm">
-      <.icon name={@icon} class="mx-auto size-10 text-primary" />
-      <h2 class="mt-4 text-xl font-semibold">{@title}</h2>
-      <p class="mt-2 text-sm text-base-content/70">{@description}</p>
-      <p :if={!@ready} class="mt-4 text-xs text-base-content/50">即将上线，敬请期待</p>
-    </div>
+    <%= if @href do %>
+      <.link
+        navigate={@href}
+        class="block rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm hover:border-primary hover:shadow-md transition-all"
+      >
+        <.tool_card_body icon={@icon} title={@title} description={@description} ready={true} />
+      </.link>
+    <% else %>
+      <div class="rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm">
+        <.tool_card_body icon={@icon} title={@title} description={@description} ready={false} />
+      </div>
+    <% end %>
+    """
+  end
+
+  attr :icon, :string, required: true
+  attr :title, :string, required: true
+  attr :description, :string, required: true
+  attr :ready, :boolean, required: true
+
+  defp tool_card_body(assigns) do
+    ~H"""
+    <.icon name={@icon} class="mx-auto size-10 text-primary" />
+    <h2 class="mt-4 text-xl font-semibold">{@title}</h2>
+    <p class="mt-2 text-sm text-base-content/70">{@description}</p>
+    <p :if={!@ready} class="mt-4 text-xs text-base-content/50">即将上线，敬请期待</p>
     """
   end
 end

@@ -1,0 +1,7 @@
+{ "char" : "一", "pronunciations" : [ { "pinyin" : "yī", "explanations" : [ { "content" : "最小的正整数。" }, { "content" : "全；满。", "detail" : [ { "text" : "一肌一容。", "book" : "唐·杜牧《阿房宫赋》" } ] } ] } ], "index" : 1 },
+{ "char" : "的", "pronunciations" : [ { "pinyin" : "de", "explanations" : [ { "content" : "助词，用在定语后。" } ] }, { "pinyin" : "dí", "explanations" : [ { "content" : "真实；实在。" } ] } ], "index" : 100 },
+{ "char" : "永", "pronunciations" : [ { "pinyin" : "yǒng", "explanations" : [ { "content" : "长久；久远。" } ] } ], "index" : 200 },
+{ "char" : "学", "pronunciations" : [ { "pinyin" : "xué", "explanations" : [ { "content" : "学习。" }, { "content" : "学校。" } ] } ], "index" : 300 },
+{ "char" : "习", "pronunciations" : [ { "pinyin" : "xí", "explanations" : [ { "content" : "学习；复习。" } ] } ], "index" : 301 },
+{ "char" : "你", "pronunciations" : [ { "pinyin" : "nǐ", "explanations" : [ { "content" : "人称代词。" } ] } ], "index" : 400 },
+{ "char" : "好", "pronunciations" : [ { "pinyin" : "hǎo", "explanations" : [ { "content" : "优点多的；使人满意的。" } ] }, { "pinyin" : "hào", "explanations" : [ { "content" : "喜爱。" } ] } ], "index" : 401 }

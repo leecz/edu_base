@@ -1,0 +1,452 @@
+defmodule Mix.Tasks.EduBase.Import do
+  @shortdoc "Imports dictionary datasets from data/chinese"
+
+  @moduledoc """
+  导入词库数据（docs/05 词典数据方案）。原始数据放在 `DATA_DIR`（默认 `./data`）下，
+  当前适配 chinese-dictionary 开源项目的数据格式（每条记录一行 JSON，行尾可有逗号）：
+
+      data/
+      └── chinese/
+          ├── char_base.json     # 单字基础：{"char","pinyin":[...],"strokes","radicals","structure",...}
+          ├── char_detail.json   # 单字详情：{"char","pronunciations":[{"pinyin","explanations":[{"content",...}]}]}
+          ├── word.json          # 词语：{"word","pinyin","abbr","explanation"}
+          ├── idiom.json         # 成语：{"word","pinyin","abbr","explanation","quote":{"text","book"},"source":{...}}
+          └── hanzi-wirter.json  # 笔顺：单个 JSON 对象 {字: {"strokes":[...],"medians":[...]}}（hanzi-writer 格式）
+
+  `pinyin_plain`（无声调、去空格）由导入器自动生成；词语额外把首字母缩写（abbr）
+  并入 `pinyin_plain`，支持「一心一意 → yxxyy」式搜索。
+
+  ## 用法
+
+      mix edu_base.import chinese_chars
+      mix edu_base.import chinese_words
+      mix edu_base.import chinese_idioms
+      mix edu_base.import strokes
+      mix edu_base.import all        # 依次导入以上全部
+      mix edu_base.import verify     # 抽样校验导入结果
+
+  导入器可重复执行（按唯一键 upsert），每次导入写入 import_runs 表。
+  """
+
+  use Mix.Task
+
+  import Ecto.Query
+
+  alias EduBase.Repo
+  alias EduBase.Dictionary.ImportRun
+  alias EduBase.Dictionary.Chinese.{Character, Pinyin, Word, WordCharacter}
+
+  @batch_size 500
+
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes)
+
+  # chinese-dictionary 的汉字结构代码 → 中文名称
+  @structure_names %{
+    "D0" => "独体",
+    "D1" => "镶嵌",
+    "H0" => "左右",
+    "H1" => "左右",
+    "H2" => "左右",
+    "H3" => "左右",
+    "M0" => "左中右",
+    "B0" => "上下",
+    "B1" => "上下",
+    "B2" => "上下",
+    "B3" => "上下",
+    "B4" => "上下",
+    "E0" => "上中下",
+    "R0" => "半包围",
+    "R1" => "半包围",
+    "R2" => "半包围",
+    "R3" => "半包围",
+    "R4" => "半包围",
+    "R5" => "半包围",
+    "Q0" => "全包围",
+    "A0" => "品字"
+  }
+
+  @impl true
+  def run(args) do
+    Mix.Task.run("app.start")
+
+    case args do
+      ["all"] ->
+        Enum.each(@datasets, &import_dataset/1)
+
+      ["verify"] ->
+        verify()
+
+      [dataset] when dataset in @datasets ->
+        import_dataset(dataset)
+
+      _ ->
+        Mix.raise("用法：mix edu_base.import <#{Enum.join(@datasets ++ ["all", "verify"], " | ")}>")
+    end
+  end
+
+  ## 数据集导入
+
+  defp import_dataset(dataset) do
+    started = System.monotonic_time(:millisecond)
+
+    case do_import(dataset) do
+      {:ok, count, source_hash} ->
+        duration = System.monotonic_time(:millisecond) - started
+        record_run(dataset, "success", count, duration, source_hash, nil)
+        Mix.shell().info("[#{dataset}] 导入完成：#{count} 条，耗时 #{duration}ms")
+
+      {:error, reason} ->
+        duration = System.monotonic_time(:millisecond) - started
+        record_run(dataset, "failed", nil, duration, nil, inspect(reason))
+        Mix.raise("[#{dataset}] 导入失败：#{reason}")
+    end
+  end
+
+  defp do_import("chinese_chars") do
+    import_chars(chinese_path("char_base.json"), chinese_path("char_detail.json"))
+  end
+
+  defp do_import("chinese_words"), do: import_words(chinese_path("word.json"), "word")
+  defp do_import("chinese_idioms"), do: import_idioms(chinese_path("idiom.json"))
+  defp do_import("strokes"), do: import_strokes(chinese_path("hanzi-wirter.json"))
+
+  ## 单字（char_base + char_detail 合并）
+
+  defp import_chars(base_path, detail_path) do
+    with {:ok, base_hash} <- check_file(base_path),
+         {:ok, detail_hash} <- check_file(detail_path) do
+      definitions =
+        stream_records(detail_path)
+        |> Map.new(fn row -> {row["char"], build_definition(row)} end)
+
+      now = now()
+
+      count =
+        stream_records(base_path)
+        |> Stream.map(fn row ->
+          pinyin = row["pinyin"] || []
+
+          %{
+            char: validate_char!(row, base_path),
+            pinyin: Enum.join(pinyin, ";"),
+            pinyin_plain: Enum.map_join(pinyin, ";", &Pinyin.to_plain/1),
+            radical: row["radicals"],
+            stroke_count: row["strokes"],
+            structure: Map.get(@structure_names, row["structure"], row["structure"]),
+            definition: Map.get(definitions, row["char"]),
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+        |> Stream.chunk_every(@batch_size)
+        |> Enum.reduce(0, fn batch, acc ->
+          {n, _} =
+            Repo.insert_all(Character, batch,
+              on_conflict:
+                {:replace,
+                 [
+                   :pinyin,
+                   :pinyin_plain,
+                   :radical,
+                   :stroke_count,
+                   :structure,
+                   :definition,
+                   :updated_at
+                 ]},
+              conflict_target: :char
+            )
+
+          acc + n
+        end)
+
+      {:ok, count, base_hash <> ":" <> detail_hash}
+    end
+  end
+
+  defp build_definition(%{"pronunciations" => pronunciations}) when is_list(pronunciations) do
+    multi? = length(pronunciations) > 1
+
+    pronunciations
+    |> Enum.map(fn pronunciation ->
+      contents =
+        (pronunciation["explanations"] || [])
+        |> Enum.map(& &1["content"])
+        |> Enum.reject(&is_nil/1)
+
+      text = Enum.join(contents, "\n")
+
+      if multi? do
+        "【#{pronunciation["pinyin"]}】\n#{text}"
+      else
+        text
+      end
+    end)
+    |> Enum.join("\n")
+    |> case do
+      "" -> nil
+      text -> text
+    end
+  end
+
+  defp build_definition(_), do: nil
+
+  ## 词语
+
+  defp import_words(path, type) do
+    with {:ok, hash} <- check_file(path) do
+      now = now()
+
+      count =
+        stream_records(path)
+        |> Stream.map(fn row ->
+          %{
+            word: validate_word!(row, path),
+            pinyin: row["pinyin"],
+            pinyin_plain: plain_word_pinyin(row),
+            type: type,
+            definition: row["explanation"],
+            example: nil,
+            source: nil,
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+        |> Stream.chunk_every(@batch_size)
+        |> Enum.reduce(0, fn batch, acc ->
+          {n, words} =
+            Repo.insert_all(Word, batch,
+              on_conflict:
+                {:replace,
+                 [:pinyin, :pinyin_plain, :type, :definition, :example, :source, :updated_at]},
+              conflict_target: :word,
+              returning: [:id, :word]
+            )
+
+          link_word_characters(words)
+          acc + n
+        end)
+
+      {:ok, count, hash}
+    end
+  end
+
+  ## 成语（含出处与引例）
+
+  defp import_idioms(path) do
+    with {:ok, hash} <- check_file(path) do
+      now = now()
+
+      count =
+        stream_records(path)
+        |> Stream.map(fn row ->
+          %{
+            word: validate_word!(row, path),
+            pinyin: row["pinyin"],
+            pinyin_plain: plain_word_pinyin(row),
+            type: "idiom",
+            definition: row["explanation"],
+            example: encode_quote(row["quote"]),
+            source: encode_source(row["source"]),
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+        |> Stream.chunk_every(@batch_size)
+        |> Enum.reduce(0, fn batch, acc ->
+          {n, words} =
+            Repo.insert_all(Word, batch,
+              on_conflict:
+                {:replace,
+                 [:pinyin, :pinyin_plain, :type, :definition, :example, :source, :updated_at]},
+              conflict_target: :word,
+              returning: [:id, :word]
+            )
+
+          link_word_characters(words)
+          acc + n
+        end)
+
+      {:ok, count, hash}
+    end
+  end
+
+  # 引例放入 example（JSON 数组），展示在例句模块
+  defp encode_quote(%{"text" => text} = quote) when is_binary(text) do
+    suffix = if book = quote["book"], do: " —— #{book}", else: ""
+    Jason.encode!([text <> suffix])
+  end
+
+  defp encode_quote(_), do: nil
+
+  defp encode_source(%{"text" => text} = source) when is_binary(text) do
+    case source["book"] do
+      nil -> text
+      book -> "#{text}（#{book}）"
+    end
+  end
+
+  defp encode_source(_), do: nil
+
+  # 无声调拼音 + 首字母缩写（如 yxxyy）
+  defp plain_word_pinyin(row) do
+    plain = Pinyin.to_plain(row["pinyin"] || "")
+
+    case row["abbr"] do
+      abbr when is_binary(abbr) ->
+        abbr = abbr |> String.downcase() |> String.replace(~r/[^a-z]/, "")
+
+        if abbr != "" and abbr != plain do
+          plain <> ";" <> abbr
+        else
+          plain
+        end
+
+      _ ->
+        plain
+    end
+  end
+
+  # 建立 词语 ↔ 单字 关联（仅链接已导入的字）
+  defp link_word_characters(words) do
+    chars =
+      words
+      |> Enum.flat_map(fn %{word: word} -> String.graphemes(word) end)
+      |> Enum.uniq()
+
+    id_by_char =
+      Repo.all(from c in Character, where: c.char in ^chars, select: {c.char, c.id})
+      |> Map.new()
+
+    links =
+      for %{id: word_id, word: word} <- words,
+          {char, index} <- word |> String.graphemes() |> Enum.with_index(),
+          character_id = id_by_char[char],
+          not is_nil(character_id) do
+        %{word_id: word_id, character_id: character_id, position: index}
+      end
+
+    unless links == [] do
+      Repo.insert_all(WordCharacter, links, on_conflict: :nothing)
+    end
+  end
+
+  ## 笔顺数据
+
+  # hanzi-wirter.json 是单个 JSON 对象：{字 => {"strokes" => [...], "medians" => [...], ...}}，
+  # 拆分为逐字静态资源 priv/static/assets/strokes/{码位十六进制}.json，供前端笔顺动画按需加载。
+  defp import_strokes(path) do
+    with {:ok, hash} <- check_file(path),
+         {:ok, data} when is_map(data) <- Jason.decode(File.read!(path)) do
+      target_dir = Path.join([:code.priv_dir(:edu_base), "static", "assets", "strokes"])
+      File.mkdir_p!(target_dir)
+
+      count =
+        Enum.reduce(data, 0, fn
+          {<<_::utf8>> = char, %{"strokes" => strokes} = entry}, acc when is_list(strokes) ->
+            hex = char |> String.to_charlist() |> hd() |> Integer.to_string(16) |> String.upcase()
+            out = %{strokes: strokes, medians: Map.get(entry, "medians", [])}
+            File.write!(Path.join(target_dir, "#{hex}.json"), Jason.encode!(out))
+            acc + 1
+
+          {key, _}, acc ->
+            Mix.shell().info("[strokes] 跳过无法识别的条目：#{inspect(key)}")
+            acc
+        end)
+
+      {:ok, count, hash}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, "文件内容不是合法的 JSON 对象：#{path}"}
+    end
+  end
+
+  ## verify
+
+  defp verify do
+    checks = [
+      {"chinese_characters", fn -> Repo.aggregate(Character, :count) end, "的"},
+      {"chinese_words", fn -> Repo.aggregate(Word, :count) end, "你好"}
+    ]
+
+    Enum.each(checks, fn {table, count_fun, sample} ->
+      count = count_fun.()
+
+      if count == 0 do
+        Mix.raise("[verify] #{table} 为空，请先导入数据")
+      else
+        Mix.shell().info("[verify] #{table}: #{count} 条")
+      end
+
+      if sample_check(table, sample) do
+        Mix.shell().info("[verify] 抽样「#{sample}」存在 ✓")
+      else
+        Mix.shell().info("[verify] 警告：抽样「#{sample}」不存在（词库可能不完整）")
+      end
+    end)
+  end
+
+  defp sample_check("chinese_characters", char),
+    do: not is_nil(Repo.get_by(Character, char: char))
+
+  defp sample_check("chinese_words", word), do: not is_nil(Repo.get_by(Word, word: word))
+
+  ## 工具函数
+
+  defp chinese_path(relative), do: Path.join([data_dir(), "chinese", relative])
+
+  defp data_dir do
+    System.get_env("DATA_DIR") || Application.get_env(:edu_base, :data_dir) || "data"
+  end
+
+  defp check_file(path) do
+    if File.exists?(path) do
+      {:ok,
+       path |> File.read!() |> then(&:crypto.hash(:sha256, &1)) |> Base.encode16(case: :lower)}
+    else
+      {:error, "原始数据文件不存在：#{path}"}
+    end
+  end
+
+  # chinese-dictionary 数据格式：每条记录一行 JSON，行尾带逗号，
+  # 数组文件（word.json / idiom.json）首行 "["、末行 "]"。
+  defp stream_records(path) do
+    path
+    |> File.stream!()
+    |> Stream.map(&String.trim/1)
+    |> Stream.reject(&(&1 in ["", "[", "]"]))
+    |> Stream.map(&String.trim_trailing(&1, ","))
+    |> Stream.map(fn line ->
+      case Jason.decode(line) do
+        {:ok, row} when is_map(row) -> row
+        _ -> Mix.raise("JSON 解析失败：#{path} 中的一行不是合法的 JSON 对象")
+      end
+    end)
+  end
+
+  defp validate_char!(row, path) do
+    case row["char"] do
+      char when is_binary(char) and byte_size(char) > 0 -> char
+      _ -> Mix.raise("数据格式不符：#{path} 中缺少 char 字段（行：#{inspect(row, limit: 5)}）")
+    end
+  end
+
+  defp validate_word!(row, path) do
+    case row["word"] do
+      word when is_binary(word) and byte_size(word) > 0 -> word
+      _ -> Mix.raise("数据格式不符：#{path} 中缺少 word 字段（行：#{inspect(row, limit: 5)}）")
+    end
+  end
+
+  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
+
+  defp record_run(dataset, status, count, duration_ms, hash, error) do
+    Repo.insert!(%ImportRun{
+      dataset: dataset,
+      status: status,
+      records_count: count,
+      duration_ms: duration_ms,
+      source_hash: hash,
+      error: error
+    })
+  end
+end
