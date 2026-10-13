@@ -96,6 +96,41 @@ defmodule Mix.Tasks.EduBase.ImportTest do
     assert run.status == "failed"
   end
 
+  test "imports poems from chinese-poetry-md markdown files" do
+    Mix.Tasks.EduBase.Import.run(["poems"])
+
+    alias EduBase.Poetry.Poem
+    assert Repo.aggregate(Poem, :count) == 2
+
+    tang = Repo.get_by!(Poem, title: "静夜思")
+    assert tang.author == "李白"
+    assert tang.collection == "唐"
+    assert tang.content == "床前明月光，疑是地上霜。\n举头望明月，低头思故乡。"
+    assert tang.searchable =~ "静夜思"
+    assert tang.pinyin == "chuang2 qian2 ming2 yue4 guang1"
+    # 译文/赏析/注释入库，AI 免责声明行被过滤
+    assert tang.translation == "明亮的月光洒在床前，好像地上泛起了一层霜。"
+    assert tang.appreciation == "短短四句诗，写得清新朴素。"
+    assert tang.notes == "疑：好像。"
+
+    song = Repo.get_by!(Poem, collection: "宋")
+    assert song.title == "水调歌头·明月几时有"
+    assert song.author == "苏轼"
+
+    run = Repo.one!(ImportRun)
+    assert run.dataset == "poems"
+    assert run.status == "success"
+    assert run.records_count == 2
+  end
+
+  test "poems import is idempotent (upsert by digest)" do
+    Mix.Tasks.EduBase.Import.run(["poems"])
+    Mix.Task.reenable("edu_base.import")
+    Mix.Tasks.EduBase.Import.run(["poems"])
+
+    assert Repo.aggregate(EduBase.Poetry.Poem, :count) == 2
+  end
+
   test "verify reports counts and samples" do
     Mix.Tasks.EduBase.Import.run(["chinese_chars"])
     Mix.Task.reenable("edu_base.import")

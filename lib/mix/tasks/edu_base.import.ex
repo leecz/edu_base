@@ -22,6 +22,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import chinese_words
       mix edu_base.import chinese_idioms
       mix edu_base.import strokes
+      mix edu_base.import poems        # 诗词：data/chinese-poetry-md（chinese-poetry-md 项目，每首一个 md）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -35,10 +36,12 @@ defmodule Mix.Tasks.EduBase.Import do
   alias EduBase.Repo
   alias EduBase.Dictionary.ImportRun
   alias EduBase.Dictionary.Chinese.{Character, Pinyin, Word, WordCharacter}
+  alias EduBase.Poetry.Poem
+  alias EduBase.Poetry.Simplified
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems)
 
   # chinese-dictionary 的汉字结构代码 → 中文名称
   @structure_names %{
@@ -109,6 +112,7 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("chinese_words"), do: import_words(chinese_path("word.json"), "word")
   defp do_import("chinese_idioms"), do: import_idioms(chinese_path("idiom.json"))
   defp do_import("strokes"), do: import_strokes(chinese_path("hanzi-wirter.json"))
+  defp do_import("poems"), do: import_poems()
 
   ## 单字（char_base + char_detail 合并）
 
@@ -359,6 +363,141 @@ defmodule Mix.Tasks.EduBase.Import do
       _ -> {:error, "文件内容不是合法的 JSON 对象：#{path}"}
     end
   end
+
+  ## 诗词（chinese-poetry-md 项目）
+
+  # 数据源目录为 data/chinese-poetry-md，每首诗一个 Markdown 文件：
+  # poems/<前缀>/<作者slug>/<诗题slug>.md，YAML frontmatter（title/author/dynasty）
+  # + 「## 正文」段落（markdown 列表行）。bio.md 是作者简介，不导入。
+  defp import_poems do
+    dir = Path.join(data_dir(), "chinese-poetry-md")
+
+    if File.dir?(dir) do
+      files =
+        dir
+        |> Path.join("poems/**/*.md")
+        |> Path.wildcard()
+        |> Enum.reject(&(Path.basename(&1) == "bio.md"))
+        |> Enum.sort()
+
+      if files == [] do
+        {:error, "在 #{dir} 下没有找到任何诗词 Markdown 文件"}
+      else
+        now = now()
+
+        count =
+          files
+          |> Stream.flat_map(&poem_md_rows(&1, now))
+          |> Stream.chunk_every(@batch_size)
+          |> Enum.reduce(0, fn batch, acc ->
+            # 同一批内可能有重复 id（ON CONFLICT 不允许一行被影响两次），批内先去重
+            batch = Enum.uniq_by(batch, & &1.digest)
+
+            {n, _} =
+              Repo.insert_all(Poem, batch,
+                on_conflict:
+                  {:replace,
+                   [
+                     :title,
+                     :author,
+                     :collection,
+                     :content,
+                     :searchable,
+                     :pinyin,
+                     :translation,
+                     :appreciation,
+                     :notes,
+                     :updated_at
+                   ]},
+                conflict_target: :digest,
+                timeout: 120_000
+              )
+
+            acc + n
+          end)
+
+        {:ok, count, combined_hash(Enum.map(files, &file_hash/1))}
+      end
+    else
+      {:error, "目录不存在：#{dir}"}
+    end
+  end
+
+  defp poem_md_rows(path, now) do
+    with [_, frontmatter, body] <- String.split(File.read!(path), "---\n", parts: 3),
+         meta = parse_frontmatter(frontmatter),
+         title when is_binary(title) and title != "" <- meta["title"],
+         content when is_binary(content) <- extract_section(body, "正文") do
+      author = meta["author"]
+      collection = meta["dynasty"] || "其他"
+      digest_source = meta["id"] || Enum.join([collection, title, author || "", content], "")
+
+      [
+        %{
+          title: title,
+          author: author,
+          collection: collection,
+          content: content,
+          digest: :crypto.hash(:sha256, digest_source) |> Base.encode16(case: :lower),
+          # 繁简归一化：简体查询也能命中繁体语料
+          searchable: Simplified.convert(Enum.join([title, author || "", content], " ")),
+          pinyin: extract_section(body, "拼音"),
+          translation: extract_section(body, "译文"),
+          appreciation: extract_section(body, "赏析"),
+          notes: extract_section(body, "注释"),
+          inserted_at: now,
+          updated_at: now
+        }
+      ]
+    else
+      _ ->
+        Mix.shell().info("[poems] 跳过无法解析的文件：#{path}")
+        []
+    end
+  end
+
+  # 简单 key: value 解析（忽略 tags 等多行列表字段）
+  defp parse_frontmatter(frontmatter) do
+    for line <- String.split(frontmatter, "\n"),
+        [key, value] <- [String.split(line, ": ", parts: 2)],
+        key != "",
+        not String.starts_with?(key, " "),
+        value = String.trim(value),
+        value != "",
+        into: %{} do
+      {key, value}
+    end
+  end
+
+  # 提取「## 正文」等段落：从该标题到下一个「## 」标题，去掉 markdown 列表前缀，
+  # 丢弃「* 此部分翻译来自AI」之类的备注行；无该段落或段落为空时返回 nil
+  defp extract_section(body, name) do
+    lines = String.split(body, "\n")
+
+    case Enum.drop_while(lines, &(&1 != "## " <> name)) do
+      [] ->
+        nil
+
+      [_heading | rest] ->
+        rest
+        |> Enum.take_while(&(not String.starts_with?(&1, "## ")))
+        |> Enum.map(&String.trim_leading(&1, "- "))
+        |> Enum.map(&String.trim/1)
+        |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "*")))
+        |> Enum.join("\n")
+        |> case do
+          "" -> nil
+          text -> text
+        end
+    end
+  end
+
+  defp file_hash(path),
+    do: path |> File.read!() |> then(&:crypto.hash(:sha256, &1)) |> Base.encode16(case: :lower)
+
+  defp combined_hash(hashes),
+    do:
+      hashes |> Enum.join(":") |> then(&:crypto.hash(:sha256, &1)) |> Base.encode16(case: :lower)
 
   ## verify
 

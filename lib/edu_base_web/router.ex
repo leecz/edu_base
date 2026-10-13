@@ -69,6 +69,7 @@ defmodule EduBaseWeb.Router do
       live "/", HomeLive, :index
       live "/dictionary", DictionaryLive.Index, :index
       live "/dictionary/zh/:query", DictionaryLive.Chinese.Show, :show
+      live "/poetry", PoetryLive.Index, :index
       live "/users/log-in", UserLive.Login, :new
     end
 

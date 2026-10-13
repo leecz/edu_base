@@ -29,6 +29,12 @@ defmodule EduBaseWeb.HomeLive do
         />
         <.tool_card
           icon="hero-book-open"
+          title="诗词"
+          description="搜索历代诗词、名句"
+          href={~p"/poetry"}
+        />
+        <.tool_card
+          icon="hero-book-open"
           title="英文词典"
           description="查单词、看例句、听发音"
         />
