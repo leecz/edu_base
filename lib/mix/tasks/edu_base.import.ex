@@ -24,6 +24,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import strokes
       mix edu_base.import poems        # 诗词：data/chinese-poetry-md（chinese-poetry-md 项目，每首一个 md）
       mix edu_base.import english_words # 英汉词典：data/ecdict/ecdict.csv（ECDICT 项目 CSV）
+      mix edu_base.import nce          # 新概念英语：data/nce/data.json 中的分册（课文音频/字幕在线拉取）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -40,10 +41,19 @@ defmodule Mix.Tasks.EduBase.Import do
   alias EduBase.Dictionary.English.Word, as: EnglishWord
   alias EduBase.Poetry.Poem
   alias EduBase.Poetry.Simplified
+  alias EduBase.Courses.{Book, Lesson}
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce)
+
+  # 新概念英语分册（跳过 data.json 中带 "(85)" 的复刻版）
+  @nce_book_titles %{
+    "NCE1" => {"新概念英语 第一册", "First Things First · 英语初阶"},
+    "NCE2" => {"新概念英语 第二册", "Practice and Progress · 实践与进步"},
+    "NCE3" => {"新概念英语 第三册", "Developing Skills · 培养技能"},
+    "NCE4" => {"新概念英语 第四册", "Fluency in English · 流利英语"}
+  }
 
   # chinese-dictionary 的汉字结构代码 → 中文名称
   @structure_names %{
@@ -116,6 +126,162 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("strokes"), do: import_strokes(chinese_path("hanzi-wirter.json"))
   defp do_import("poems"), do: import_poems()
   defp do_import("english_words"), do: import_english_words(ecdict_path("ecdict.csv"))
+  defp do_import("nce"), do: import_nce()
+
+  ## 新概念英语（nce 在线点读项目）
+
+  # data/nce/data.json 列出分册与远程路径；每册的 book.json 列出单元，
+  # 每个单元有 <filename>.mp3（音频）与 <filename>.lrc（`[mm:ss.xx]英文 | 中文` 逐句字幕）。
+  # 音频保留远程 URL，只把逐句中英对照导入数据库。
+  defp import_nce do
+    path = Path.join([data_dir(), "nce", "data.json"])
+
+    with {:ok, hash} <- check_file(path),
+         {:ok, %{"books" => books}} when is_list(books) <- Jason.decode(File.read!(path)) do
+      count =
+        books
+        |> Enum.filter(&Map.has_key?(@nce_book_titles, &1["key"]))
+        |> Enum.with_index(1)
+        |> Enum.map(fn {book, position} -> import_nce_book(book, position) end)
+        |> Enum.sum()
+
+      {:ok, count, hash}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, "目录文件格式不符：#{path}"}
+    end
+  end
+
+  defp import_nce_book(%{"key" => key, "path" => raw_path}, position) do
+    base = String.trim_trailing(raw_path || "", "/")
+    {title, subtitle} = Map.fetch!(@nce_book_titles, key)
+
+    with {:ok, book_json} <- fetch_json("#{base}/book.json") do
+      now = now()
+
+      {1, [%{id: book_id}]} =
+        Repo.insert_all(
+          Book,
+          [
+            %{
+              key: key,
+              title: title,
+              subtitle: subtitle,
+              level: book_json["level"],
+              cover_url: nce_asset_url(base, book_json["cover"]),
+              position: position,
+              inserted_at: now,
+              updated_at: now
+            }
+          ],
+          on_conflict:
+            {:replace, [:title, :subtitle, :level, :cover_url, :position, :updated_at]},
+          conflict_target: :key,
+          returning: [:id]
+        )
+
+      rows =
+        (book_json["units"] || [])
+        |> Enum.with_index(1)
+        |> Task.async_stream(
+          fn {unit, unit_position} ->
+            filename = unit["filename"]
+
+            case fetch_text("#{base}/#{URI.encode(filename)}.lrc") do
+              {:ok, lrc} ->
+                %{
+                  book_id: book_id,
+                  title: unit["title"] || filename,
+                  filename: filename,
+                  audio_url: "#{base}/#{URI.encode(filename)}.mp3",
+                  sentences: parse_nce_lrc(lrc),
+                  position: unit_position,
+                  inserted_at: now,
+                  updated_at: now
+                }
+
+              {:error, reason} ->
+                Mix.shell().error("[nce] 跳过 #{key} #{filename}：#{reason}")
+                nil
+            end
+          end,
+          max_concurrency: 8,
+          timeout: 60_000
+        )
+        |> Enum.flat_map(fn
+          {:ok, nil} -> []
+          {:ok, row} -> [row]
+          {:exit, reason} -> Mix.raise("[nce] 下载失败：#{inspect(reason)}")
+        end)
+
+      {n, _} =
+        Repo.insert_all(Lesson, rows,
+          on_conflict: {:replace, [:title, :audio_url, :sentences, :position, :updated_at]},
+          conflict_target: [:book_id, :filename],
+          timeout: 120_000
+        )
+
+      Mix.shell().info("[nce] #{key}：#{n} 篇课文")
+      n
+    end
+  end
+
+  defp nce_asset_url(_base, nil), do: nil
+  defp nce_asset_url(base, asset), do: "#{base}/#{URI.encode(asset)}"
+
+  defp fetch_json(url) do
+    case fetch(url) do
+      {:ok, body} when is_map(body) -> {:ok, body}
+      {:ok, body} when is_binary(body) -> Jason.decode(body)
+      {:error, _} = error -> error
+    end
+  end
+
+  defp fetch_text(url) do
+    case fetch(url) do
+      {:ok, body} when is_binary(body) -> {:ok, body}
+      {:ok, _} -> {:error, "响应不是文本：#{url}"}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp fetch(url) do
+    case Req.get(url, retry: :transient, receive_timeout: 30_000) do
+      {:ok, %{status: 200, body: body}} -> {:ok, body}
+      {:ok, %{status: status}} -> {:error, "HTTP #{status}：#{url}"}
+      {:error, reason} -> {:error, "请求失败 #{url}：#{Exception.message(reason)}"}
+    end
+  end
+
+  # `[mm:ss.xx]英文 | 中文`；无中文时 chinese 为空字符串；英文为空的行丢弃
+  defp parse_nce_lrc(text) do
+    text
+    |> String.split("\n")
+    |> Enum.flat_map(fn line ->
+      case Regex.run(~r/^\[(\d{1,2}):(\d{2})\.(\d{2,3})\]\s*(.*)$/, String.trim(line)) do
+        [_, minutes, seconds, fraction, content] ->
+          {english, chinese} =
+            case String.split(content, "|", parts: 2) do
+              [en, cn] -> {String.trim(en), String.trim(cn)}
+              [en] -> {String.trim(en), ""}
+            end
+
+          if english == "" do
+            []
+          else
+            seconds =
+              String.to_integer(minutes) * 60 + String.to_integer(seconds) +
+                String.to_float("0." <> fraction)
+
+            [%{"time" => Float.round(seconds, 3), "english" => english, "chinese" => chinese}]
+          end
+
+        _ ->
+          []
+      end
+    end)
+    |> Enum.sort_by(& &1["time"])
+  end
 
   ## 英汉词典（ECDICT 项目 CSV）
 

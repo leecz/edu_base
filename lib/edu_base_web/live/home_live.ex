@@ -40,6 +40,12 @@ defmodule EduBaseWeb.HomeLive do
           href={~p"/dictionary/en"}
         />
         <.tool_card
+          icon="hero-speaker-wave"
+          title="英语课程"
+          description="新概念英语课文朗读、单句点读、中英对照"
+          href={~p"/courses"}
+        />
+        <.tool_card
           icon="hero-clock"
           title="查词历史"
           description="回看你查过的字和单词"
