@@ -13,8 +13,13 @@ defmodule EduBaseWeb.PoetryLive.Index do
     query = params |> Map.get("q", "") |> String.trim()
     scope = if Map.get(params, "scope") == "author", do: :author, else: :all
 
-    results = if query == "", do: nil, else: Poetry.search(query, scope)
-    total = if query == "", do: 0, else: Poetry.count(query, scope)
+    {results, total} =
+      if query == "" do
+        random = Poetry.random_page()
+        {random, length(random)}
+      else
+        {Poetry.search(query, scope), Poetry.count(query, scope)}
+      end
 
     {:noreply,
      socket
@@ -57,63 +62,72 @@ defmodule EduBaseWeb.PoetryLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="mx-auto max-w-3xl transition-[max-width] lg:max-w-7xl">
+      <div class="mx-auto w-full">
         <.header>
           诗词
           <:subtitle>搜索历代诗词（标题 / 作者 / 诗句）</:subtitle>
         </.header>
 
-        <.form for={@search_form} id="poetry-search-form" phx-submit="search" class="mt-6">
-          <div class="flex gap-2">
-            <input
-              type="search"
-              name="q"
-              value={@query}
-              placeholder={
-                if(@scope == :author,
-                  do: "输入作者名，如「李白」「苏轼」…",
-                  else: "输入诗题、作者或诗句，如「静夜思」「李白」「明月」…"
-                )
-              }
-              autocomplete="off"
-              spellcheck="false"
-              phx-mounted={JS.focus()}
-              class="input input-bordered input-lg w-full"
-              id="poetry-search-input"
-            />
-            <.button
-              class="btn btn-lg gap-2 rounded-lg border-0 bg-sky-600 px-6 text-white shadow-md shadow-sky-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-sky-500 hover:shadow-lg hover:shadow-sky-600/35 active:translate-y-0 active:bg-sky-700 active:shadow-md"
-              phx-disable-with="搜索中…"
-            >
-              <.icon name="hero-magnifying-glass" class="w-5 h-5" /> 搜索
-            </.button>
-          </div>
-          <div class="mt-3 flex items-center gap-5 px-1">
-            <label class="flex cursor-pointer items-center gap-1.5 text-sm text-base-content/70">
+        <div
+          id="poetry-search-bar"
+          class="sticky top-16 z-30 mt-6 border-b border-base-300 bg-base-200/95 py-3 backdrop-blur"
+        >
+          <.form for={@search_form} id="poetry-search-form" phx-submit="search">
+            <div class="group flex items-center gap-3 rounded-full border border-base-300 bg-base-100 py-2 pl-5 pr-2 shadow-sm transition-all duration-200 hover:border-base-content/25 hover:shadow-md focus-within:border-primary/60 focus-within:shadow-lg focus-within:shadow-primary/10 focus-within:ring-4 focus-within:ring-primary/10">
+              <.icon
+                name="hero-magnifying-glass"
+                class="size-5 shrink-0 text-base-content/40 transition-colors duration-200 group-focus-within:text-primary"
+              />
               <input
-                type="radio"
-                name="scope"
-                value="all"
-                id="poetry-scope-all"
-                checked={@scope == :all}
-                class="radio radio-sm radio-primary"
-              /> 全部
-            </label>
-            <label class="flex cursor-pointer items-center gap-1.5 text-sm text-base-content/70">
-              <input
-                type="radio"
-                name="scope"
-                value="author"
-                id="poetry-scope-author"
-                checked={@scope == :author}
-                class="radio radio-sm radio-primary"
-              /> 仅作者
-            </label>
-          </div>
-        </.form>
+                type="search"
+                name="q"
+                value={@query}
+                placeholder={
+                  if(@scope == :author,
+                    do: "输入作者名，如「李白」「苏轼」…",
+                    else: "输入诗题、作者或诗句，如「静夜思」「李白」「明月」…"
+                  )
+                }
+                autocomplete="off"
+                spellcheck="false"
+                phx-mounted={JS.focus()}
+                class="w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-base-content/40"
+                id="poetry-search-input"
+              />
+              <.button
+                class="btn btn-lg rounded-full border-0 bg-sky-600 px-6 text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
+                phx-disable-with="搜索中…"
+              >
+                搜索
+              </.button>
+            </div>
+            <div class="mt-3 flex items-center gap-5 px-1">
+              <label class="flex cursor-pointer items-center gap-1.5 text-sm text-base-content/70">
+                <input
+                  type="radio"
+                  name="scope"
+                  value="all"
+                  id="poetry-scope-all"
+                  checked={@scope == :all}
+                  class="radio radio-sm radio-primary"
+                /> 全部
+              </label>
+              <label class="flex cursor-pointer items-center gap-1.5 text-sm text-base-content/70">
+                <input
+                  type="radio"
+                  name="scope"
+                  value="author"
+                  id="poetry-scope-author"
+                  checked={@scope == :author}
+                  class="radio radio-sm radio-primary"
+                /> 仅作者
+              </label>
+            </div>
+          </.form>
+        </div>
 
         <%= cond do %>
-          <% @results == nil -> %>
+          <% @query == "" and @results == [] -> %>
             <p class="mt-12 text-center text-base-content/50">
               例如：试试搜索「静夜思」、「李白」或「明月几时有」
             </p>
@@ -122,7 +136,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
               没有找到「{@query}」相关的诗词
             </p>
           <% true -> %>
-            <div class={["mt-8 grid items-start gap-8", @selected_poem && "lg:grid-cols-2"]}>
+            <div class={["mt-8 grid items-start gap-5", @selected_poem && "lg:grid-cols-2"]}>
               <ul id="poem-results" class="space-y-4 lg:col-start-1 lg:row-start-1">
                 <li :for={poem <- @results}>
                   <button
@@ -134,13 +148,10 @@ defmodule EduBaseWeb.PoetryLive.Index do
                       @selected_poem && @selected_poem.id == poem.id && "border-primary shadow-sm"
                     ]}
                   >
-                    <div class="flex items-baseline gap-3 flex-wrap">
-                      <h2 class="text-lg font-semibold font-serif">{poem.title}</h2>
-                      <span :if={poem.author} class="text-sm text-base-content/60">
-                        {poem.author}
-                      </span>
-                      <span class="badge badge-sm badge-outline">{poem.collection}</span>
-                    </div>
+                    <h2 class="text-lg font-semibold font-serif">{poem.title}</h2>
+                    <p class="mt-1 text-sm text-base-content/60">
+                      <span :if={poem.author}>{poem.author} · </span>{poem.collection}
+                    </p>
                     <p
                       :for={line <- poem.content |> String.split("\n", trim: true) |> Enum.take(2)}
                       class="mt-1.5 leading-relaxed text-base-content/80 font-serif"
@@ -169,9 +180,51 @@ defmodule EduBaseWeb.PoetryLive.Index do
                 </p>
               </div>
 
+              <div
+                :if={@selected_poem}
+                id="poem-detail-backdrop"
+                phx-click="close_poem"
+                aria-hidden="true"
+                class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] lg:hidden"
+              />
               <.poem_detail :if={@selected_poem} poem={@selected_poem} show_pinyin={@show_pinyin} />
             </div>
         <% end %>
+
+        <button
+          type="button"
+          id="back-to-top"
+          phx-hook=".BackToTop"
+          aria-label="返回顶部"
+          class="btn btn-circle btn-primary fixed right-6 bottom-6 z-40 shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+        >
+          <.icon name="hero-arrow-up" class="w-5 h-5" />
+        </button>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".BackToTop">
+          export default {
+            mounted() {
+              let ticking = false
+              this.onScroll = () => {
+                if (ticking) return
+                ticking = true
+                requestAnimationFrame(() => {
+                  const show = window.scrollY > 400
+                  this.el.classList.toggle("opacity-0", !show)
+                  this.el.classList.toggle("pointer-events-none", !show)
+                  ticking = false
+                })
+              }
+              this.onClick = () => window.scrollTo({ top: 0, behavior: "smooth" })
+              window.addEventListener("scroll", this.onScroll, { passive: true })
+              this.el.addEventListener("click", this.onClick)
+              this.onScroll()
+            },
+            destroyed() {
+              window.removeEventListener("scroll", this.onScroll)
+              this.el.removeEventListener("click", this.onClick)
+            }
+          }
+        </script>
       </div>
     </Layouts.app>
     """
@@ -180,20 +233,29 @@ defmodule EduBaseWeb.PoetryLive.Index do
   attr :poem, :any, required: true
   attr :show_pinyin, :boolean, default: false
 
-  # 详情面板：移动端跟在结果列表下方，桌面端固定为右侧栏
+  # 详情面板：窄屏为底部滑上弹窗，桌面端固定为右侧栏
   defp poem_detail(assigns) do
     ~H"""
     <div
       id={"poem-detail-#{@poem.id}"}
       tabindex="-1"
       phx-mounted={JS.focus()}
-      class="scroll-mt-24 rounded-2xl border border-primary/30 bg-base-100 p-6 shadow-sm outline-none lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto"
+      class={[
+        "border-primary/30 bg-base-100 p-6 outline-none",
+        "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[85vh] max-lg:overflow-y-auto",
+        "max-lg:rounded-t-2xl max-lg:border-t max-lg:shadow-2xl max-lg:animate-slide-up",
+        "lg:scroll-mt-48 lg:rounded-2xl lg:border lg:shadow-sm",
+        "lg:sticky lg:top-48 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto"
+      ]}
     >
-      <div class="flex items-baseline gap-3 flex-wrap">
-        <h2 class="text-2xl font-semibold font-serif">{@poem.title}</h2>
-        <span :if={@poem.author} class="text-base-content/60">{@poem.author}</span>
-        <span class="badge badge-outline">{@poem.collection}</span>
-        <div class="ml-auto flex items-center gap-1">
+      <div class="flex items-start gap-3">
+        <div>
+          <h2 class="text-2xl font-semibold font-serif">{@poem.title}</h2>
+          <p class="mt-1 text-sm text-base-content/60">
+            <span :if={@poem.author}>{@poem.author} · </span>{@poem.collection}
+          </p>
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-1">
           <button
             :if={@poem.pinyin}
             type="button"
@@ -219,7 +281,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
         <%= if @show_pinyin and @poem.pinyin do %>
           <p
             :for={line <- Poetry.aligned_lines(@poem.content, @poem.pinyin)}
-            class="mt-1.5 text-lg leading-loose font-serif"
+            class="mt-1.5 text-lg md:text-xl leading-loose font-serif"
           >
             <ruby :for={{char, pinyin} <- line} class="mx-0.5">
               {char}
@@ -229,7 +291,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
         <% else %>
           <p
             :for={line <- String.split(@poem.content, "\n", trim: true)}
-            class="mt-1.5 text-lg leading-relaxed font-serif"
+            class="mt-1.5 text-lg md:text-xl leading-loose font-serif"
           >
             {line}
           </p>
@@ -248,9 +310,14 @@ defmodule EduBaseWeb.PoetryLive.Index do
 
   defp poem_section(assigns) do
     ~H"""
-    <section :if={@text} class="mt-5">
-      <h3 class="text-sm font-semibold text-base-content/50 uppercase tracking-wide">{@title}</h3>
-      <p class="mt-2 text-sm leading-relaxed text-base-content/75 whitespace-pre-line">{@text}</p>
+    <section
+      :if={@text}
+      class="mt-5 rounded-r-xl border-l-[3px] border-primary/60 bg-base-200 p-4"
+    >
+      <h3 class="text-sm font-semibold text-base-content/50 tracking-wide">{@title}</h3>
+      <p class="mt-2 max-w-[38rem] text-sm md:text-base leading-[1.75] text-pretty text-base-content/75 whitespace-pre-line">
+        {@text}
+      </p>
     </section>
     """
   end

@@ -61,7 +61,7 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.Show do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto max-w-2xl">
         <div class="mb-6">
-          <.link navigate={~p"/dictionary"} class="text-sm text-base-content/60 hover:text-primary">
+          <.link navigate={~p"/dictionary/cn"} class="text-sm text-base-content/60 hover:text-primary">
             ← 返回搜索
           </.link>
         </div>

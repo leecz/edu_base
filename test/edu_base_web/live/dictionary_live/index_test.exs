@@ -5,16 +5,34 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
   import EduBase.DictionaryFixtures
 
   test "renders the search page for anonymous users", %{conn: conn} do
-    {:ok, lv, _html} = live(conn, ~p"/dictionary")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn")
 
     assert has_element?(lv, "#dict-search-form")
-    assert has_element?(lv, "#dict-tabs")
+  end
+
+  test "shows a random page of entries when no query is given", %{conn: conn} do
+    word_fixture(%{word: "学习", pinyin: "xué xí"})
+
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn")
+
+    assert has_element?(lv, "#word-results button", "学习")
+  end
+
+  test "random words prefer ones containing the shown characters", %{conn: conn} do
+    character_fixture(%{char: "学", pinyin: "xué"})
+    word_fixture(%{word: "学习", pinyin: "xué xí"})
+    word_fixture(%{word: "跑步", pinyin: "pǎo bù"})
+
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn")
+
+    assert has_element?(lv, "#char-results button", "学")
+    assert has_element?(lv, "#word-results button", "学习")
   end
 
   test "searches a single character and shows a result button", %{conn: conn} do
     character_fixture(%{char: "永", pinyin: "yǒng"})
 
-    {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=永")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=永")
 
     assert has_element?(lv, "#char-results")
     assert has_element?(lv, ~s{#char-results button[phx-value-query="永"]})
@@ -24,7 +42,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
     word_fixture(%{word: "学习", pinyin: "xué xí"})
     word_fixture(%{word: "学校", pinyin: "xué xiào"})
 
-    {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=学")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=学")
 
     assert has_element?(lv, "#word-results")
     assert has_element?(lv, "#word-results button", "学习")
@@ -34,7 +52,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
   test "searches by pinyin without tones", %{conn: conn} do
     character_fixture(%{char: "永", pinyin: "yǒng", pinyin_plain: "yong"})
 
-    {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=yong")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=yong")
 
     assert has_element?(lv, ~s{#char-results button[phx-value-query="永"]})
   end
@@ -42,13 +60,13 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
   test "submitting the form patches the URL and shows results", %{conn: conn} do
     character_fixture(%{char: "永"})
 
-    {:ok, lv, _html} = live(conn, ~p"/dictionary")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn")
 
     lv
-    |> form("#dict-search-form", %{dict: "zh", q: "永"})
+    |> form("#dict-search-form", %{q: "永"})
     |> render_submit()
 
-    assert_patched(lv, "/dictionary?dict=zh&q=" <> URI.encode_www_form("永"))
+    assert_patched(lv, "/dictionary/cn?q=" <> URI.encode_www_form("永"))
     assert has_element?(lv, "#char-results")
   end
 
@@ -56,16 +74,10 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
     word_fixture(%{word: "学习"})
 
     # 「学天」与「学习」的 trigram 相似度不足以直接命中，但会出现在建议里
-    {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=学天")
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=学天")
 
     assert has_element?(lv, "#no-results")
     assert has_element?(lv, "#no-results a", "学习")
-  end
-
-  test "english tab shows a placeholder", %{conn: conn} do
-    {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=en")
-
-    assert has_element?(lv, "#en-placeholder")
   end
 
   describe "stroke animation on character results" do
@@ -80,7 +92,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
       File.write!(Path.join(dir, "2A6A5.json"), ~s|{"strokes":[],"medians":[]}|)
       on_exit(fn -> File.rm(Path.join(dir, "2A6A5.json")) end)
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=𪚥")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=𪚥")
 
       assert has_element?(lv, "#stroke-tile-𪚥[data-url='/assets/strokes/2A6A5.json']")
     end
@@ -88,7 +100,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
     test "character tiles fall back to the glyph when stroke data is missing", %{conn: conn} do
       character_fixture(%{char: "〇"})
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=〇")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=〇")
 
       refute has_element?(lv, "#stroke-tile-〇")
       assert has_element?(lv, "#char-results button", "〇")
@@ -105,7 +117,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
         definition: "水长流不断的样子"
       })
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=永")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=永")
 
       refute has_element?(lv, "[id^='entry-detail-']")
 
@@ -123,7 +135,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
         example: Jason.encode!(["学习使人进步。"])
       })
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=学习")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=学习")
 
       lv |> element(~s{#word-results button[phx-value-query="学习"]}) |> render_click()
 
@@ -137,7 +149,7 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
       xue = character_fixture(%{char: "学", definition: "获取知识"})
       word_character_fixture(word, xue, 0)
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=学习")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=学习")
 
       lv |> element(~s{#word-results button[phx-value-query="学习"]}) |> render_click()
       assert has_element?(lv, "[id^='entry-detail-'] #word-detail")
@@ -152,13 +164,13 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
       character_fixture(%{char: "永"})
       character_fixture(%{char: "龙"})
 
-      {:ok, lv, _html} = live(conn, ~p"/dictionary?dict=zh&q=永")
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=永")
 
       lv |> element(~s{#char-results button[phx-value-query="永"]}) |> render_click()
       assert has_element?(lv, "[id^='entry-detail-']")
 
       lv
-      |> form("#dict-search-form", %{dict: "zh", q: "龙"})
+      |> form("#dict-search-form", %{q: "龙"})
       |> render_submit()
 
       refute has_element?(lv, "[id^='entry-detail-']")

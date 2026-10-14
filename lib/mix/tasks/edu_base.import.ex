@@ -23,6 +23,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import chinese_idioms
       mix edu_base.import strokes
       mix edu_base.import poems        # 诗词：data/chinese-poetry-md（chinese-poetry-md 项目，每首一个 md）
+      mix edu_base.import english_words # 英汉词典：data/ecdict/ecdict.csv（ECDICT 项目 CSV）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -36,12 +37,13 @@ defmodule Mix.Tasks.EduBase.Import do
   alias EduBase.Repo
   alias EduBase.Dictionary.ImportRun
   alias EduBase.Dictionary.Chinese.{Character, Pinyin, Word, WordCharacter}
+  alias EduBase.Dictionary.English.Word, as: EnglishWord
   alias EduBase.Poetry.Poem
   alias EduBase.Poetry.Simplified
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words)
 
   # chinese-dictionary 的汉字结构代码 → 中文名称
   @structure_names %{
@@ -113,6 +115,106 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("chinese_idioms"), do: import_idioms(chinese_path("idiom.json"))
   defp do_import("strokes"), do: import_strokes(chinese_path("hanzi-wirter.json"))
   defp do_import("poems"), do: import_poems()
+  defp do_import("english_words"), do: import_english_words(ecdict_path("ecdict.csv"))
+
+  ## 英汉词典（ECDICT 项目 CSV）
+
+  # 字段顺序：word,phonetic,definition,translation,pos,collins,oxford,tag,bnc,frq,exchange,detail,audio
+  # CSV 中字段内的换行以字面 "\n" 存储，导入时还原为真实换行。
+  defp import_english_words(path) do
+    with {:ok, hash} <- check_file(path) do
+      now = now()
+
+      count =
+        path
+        |> File.stream!()
+        |> NimbleCSV.RFC4180.parse_stream(skip_headers: true)
+        |> Stream.map(fn fields ->
+          [
+            word,
+            phonetic,
+            definition,
+            translation,
+            pos,
+            collins,
+            oxford,
+            tag,
+            bnc,
+            frq,
+            exchange | _
+          ] =
+            fields ++ List.duplicate("", 13)
+
+          %{
+            word: validate_english_word!(word, path),
+            phonetic: nilify(phonetic),
+            definition: nilify(unescape(definition)),
+            translation: nilify(unescape(translation)),
+            pos: nilify(pos),
+            collins: zero_nil_int(collins),
+            oxford: String.trim(oxford) == "1",
+            tag: nilify(tag),
+            bnc: zero_nil_int(bnc),
+            frq: zero_nil_int(frq),
+            exchange: nilify(exchange),
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+        |> Stream.chunk_every(@batch_size)
+        |> Enum.reduce(0, fn batch, acc ->
+          {n, _} =
+            Repo.insert_all(EnglishWord, batch,
+              on_conflict:
+                {:replace,
+                 [
+                   :phonetic,
+                   :definition,
+                   :translation,
+                   :pos,
+                   :collins,
+                   :oxford,
+                   :tag,
+                   :bnc,
+                   :frq,
+                   :exchange,
+                   :updated_at
+                 ]},
+              conflict_target: :word,
+              timeout: 120_000
+            )
+
+          acc + n
+        end)
+
+      {:ok, count, hash}
+    end
+  end
+
+  defp unescape(text), do: String.replace(text, "\\n", "\n")
+
+  defp nilify(text) do
+    case String.trim(text) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  # 0 表示「无词频排名/无星级」，存为 nil 便于排序时 nulls last
+  defp zero_nil_int(text) do
+    case String.trim(text) do
+      "" -> nil
+      "0" -> nil
+      trimmed -> String.to_integer(trimmed)
+    end
+  end
+
+  defp validate_english_word!(word, path) do
+    case String.trim(word) do
+      "" -> Mix.raise("数据格式不符：#{path} 中存在缺少 word 字段的行")
+      trimmed -> trimmed
+    end
+  end
 
   ## 单字（char_base + char_detail 合并）
 
@@ -504,7 +606,8 @@ defmodule Mix.Tasks.EduBase.Import do
   defp verify do
     checks = [
       {"chinese_characters", fn -> Repo.aggregate(Character, :count) end, "的"},
-      {"chinese_words", fn -> Repo.aggregate(Word, :count) end, "你好"}
+      {"chinese_words", fn -> Repo.aggregate(Word, :count) end, "你好"},
+      {"english_words", fn -> Repo.aggregate(EnglishWord, :count) end, "apple"}
     ]
 
     Enum.each(checks, fn {table, count_fun, sample} ->
@@ -529,9 +632,13 @@ defmodule Mix.Tasks.EduBase.Import do
 
   defp sample_check("chinese_words", word), do: not is_nil(Repo.get_by(Word, word: word))
 
+  defp sample_check("english_words", word),
+    do: not is_nil(Repo.get_by(EnglishWord, word: word))
+
   ## 工具函数
 
   defp chinese_path(relative), do: Path.join([data_dir(), "chinese", relative])
+  defp ecdict_path(relative), do: Path.join([data_dir(), "ecdict", relative])
 
   defp data_dir do
     System.get_env("DATA_DIR") || Application.get_env(:edu_base, :data_dir) || "data"

@@ -18,34 +18,86 @@
   themes: false;
 }
 
+/* Design tokens per docs/UI设计原则.md */
+@theme {
+  --font-sans:
+    system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Source Han Sans CN", sans-serif;
+  --font-serif: "Source Han Serif CN", "Songti SC", Georgia, serif;
+  --animate-slide-up: slide-up 250ms ease-out;
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
 /* daisyUI theme plugin.
-  We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
-  on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
+  Themes follow docs/UI设计原则.md §2.1: 页面底色 bg-primary 映射为 base-200，
+  卡片/表面 bg-surface 映射为 base-100，避免纯白页面与纯白卡片硬碰。 */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(30.33% 0.016 252.42);
-  --color-base-200: oklch(25.26% 0.014 253.1);
-  --color-base-300: oklch(20.15% 0.012 254.09);
-  --color-base-content: oklch(97.807% 0.029 256.847);
-  --color-primary: oklch(58% 0.233 277.117);
-  --color-primary-content: oklch(96% 0.018 272.314);
-  --color-secondary: oklch(58% 0.233 277.117);
-  --color-secondary-content: oklch(96% 0.018 272.314);
-  --color-accent: oklch(60% 0.25 292.717);
-  --color-accent-content: oklch(96% 0.016 293.756);
-  --color-neutral: oklch(37% 0.044 257.287);
-  --color-neutral-content: oklch(98% 0.003 247.858);
-  --color-info: oklch(58% 0.158 241.966);
-  --color-info-content: oklch(97% 0.013 236.62);
-  --color-success: oklch(60% 0.118 184.704);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
+  --color-base-100: #1f1f1f;
+  --color-base-200: #141414;
+  --color-base-300: #2e2e2e;
+  --color-base-content: #d6d6d6;
+  --color-primary: #63b3ed;
+  --color-primary-content: #141414;
+  --color-secondary: #8c8c8c;
+  --color-secondary-content: #1f1f1f;
+  --color-accent: #63b3ed;
+  --color-accent-content: #141414;
+  --color-neutral: #2e2e2e;
+  --color-neutral-content: #d6d6d6;
+  --color-info: #63b3ed;
+  --color-info-content: #141414;
+  --color-success: #22c55e;
+  --color-success-content: #141414;
+  --color-warning: #facc15;
+  --color-warning-content: #141414;
+  --color-error: #f87171;
+  --color-error-content: #141414;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.21875rem;
+  --size-field: 0.21875rem;
+  --border: 1.5px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "daisyui/packages/bundle/daisyui-theme" {
+  name: "sepia";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: #efe6d5;
+  --color-base-200: #f7f1e5;
+  --color-base-300: #e4d8c3;
+  --color-base-content: #3e362c;
+  --color-primary: #8a5a2b;
+  --color-primary-content: #f7f1e5;
+  --color-secondary: #6a5f52;
+  --color-secondary-content: #f7f1e5;
+  --color-accent: #8a5a2b;
+  --color-accent-content: #f7f1e5;
+  --color-neutral: #6a5f52;
+  --color-neutral-content: #f7f1e5;
+  --color-info: #2b6cb0;
+  --color-info-content: #f7f1e5;
+  --color-success: #3f7d4e;
+  --color-success-content: #f7f1e5;
+  --color-warning: #b45309;
+  --color-warning-content: #f7f1e5;
+  --color-error: #b91c1c;
+  --color-error-content: #f7f1e5;
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
   --radius-box: 0.5rem;
@@ -61,26 +113,26 @@
   default: true;
   prefersdark: false;
   color-scheme: "light";
-  --color-base-100: oklch(98% 0 0);
-  --color-base-200: oklch(96% 0.001 286.375);
-  --color-base-300: oklch(92% 0.004 286.32);
-  --color-base-content: oklch(21% 0.006 285.885);
-  --color-primary: oklch(70% 0.213 47.604);
-  --color-primary-content: oklch(98% 0.016 73.684);
-  --color-secondary: oklch(55% 0.027 264.364);
-  --color-secondary-content: oklch(98% 0.002 247.839);
-  --color-accent: oklch(0% 0 0);
-  --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(44% 0.017 285.786);
-  --color-neutral-content: oklch(98% 0 0);
-  --color-info: oklch(62% 0.214 259.815);
-  --color-info-content: oklch(97% 0.014 254.604);
-  --color-success: oklch(70% 0.14 182.503);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
+  --color-base-100: #ffffff;
+  --color-base-200: #fbfbfb;
+  --color-base-300: #e5e5e5;
+  --color-base-content: #242424;
+  --color-primary: #2b6cb0;
+  --color-primary-content: #fbfbfb;
+  --color-secondary: #6b6b6b;
+  --color-secondary-content: #fbfbfb;
+  --color-accent: #2b6cb0;
+  --color-accent-content: #fbfbfb;
+  --color-neutral: #6b6b6b;
+  --color-neutral-content: #fbfbfb;
+  --color-info: #2b6cb0;
+  --color-info-content: #fbfbfb;
+  --color-success: #2f855a;
+  --color-success-content: #fbfbfb;
+  --color-warning: #b45309;
+  --color-warning-content: #fbfbfb;
+  --color-error: #c53030;
+  --color-error-content: #fbfbfb;
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
   --radius-box: 0.5rem;
@@ -89,6 +141,19 @@
   --border: 1.5px;
   --depth: 1;
   --noise: 0;
+}
+
+@layer base {
+  body {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    letter-spacing: 0.01em;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
 }
 
 /* Add variants based on LiveView classes */

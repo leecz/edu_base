@@ -68,6 +68,23 @@ defmodule EduBase.Poetry do
     end
   end
 
+  @doc """
+  返回随机一页诗词（默认打开页面时展示）。
+
+  表较大，用 id 区间抽样避免全表随机排序。
+  """
+  def random_page(limit \\ @search_limit) do
+    case Repo.aggregate(Poem, :max, :id) do
+      nil ->
+        []
+
+      max_id ->
+        start = :rand.uniform(max(max_id - limit, 1))
+
+        Repo.all(from p in Poem, where: p.id >= ^start, order_by: [asc: p.id], limit: ^limit)
+    end
+  end
+
   defp match_query(terms, :author) do
     Enum.reduce(terms, Poem, fn term, acc ->
       from p in acc, where: like(p.author, ^"%#{escape_like(term)}%")

@@ -68,6 +68,8 @@ defmodule EduBaseWeb.Router do
       on_mount: [{EduBaseWeb.UserAuth, :mount_current_scope}] do
       live "/", HomeLive, :index
       live "/dictionary", DictionaryLive.Index, :index
+      live "/dictionary/cn", DictionaryLive.Index, :index
+      live "/dictionary/en", DictionaryLive.English.Index, :index
       live "/dictionary/zh/:query", DictionaryLive.Chinese.Show, :show
       live "/poetry", PoetryLive.Index, :index
       live "/users/log-in", UserLive.Login, :new

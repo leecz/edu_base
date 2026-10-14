@@ -4,7 +4,33 @@ defmodule EduBase.DictionaryFixtures do
   """
 
   alias EduBase.Dictionary.Chinese.{Character, Word, WordCharacter}
+  alias EduBase.Dictionary.English.Word, as: EnglishWord
   alias EduBase.Repo
+
+  def english_word_fixture(attrs \\ %{}) do
+    attrs = Enum.into(attrs, %{})
+
+    word_text =
+      Map.get_lazy(attrs, :word, fn ->
+        "word#{System.unique_integer([:positive])}"
+      end)
+
+    %EnglishWord{}
+    |> EnglishWord.changeset(%{
+      word: word_text,
+      phonetic: Map.get(attrs, :phonetic, "wɜːd"),
+      definition: Map.get(attrs, :definition),
+      translation: Map.get(attrs, :translation, "n. 示例释义"),
+      pos: Map.get(attrs, :pos),
+      collins: Map.get(attrs, :collins),
+      oxford: Map.get(attrs, :oxford, false),
+      tag: Map.get(attrs, :tag),
+      bnc: Map.get(attrs, :bnc),
+      frq: Map.get(attrs, :frq),
+      exchange: Map.get(attrs, :exchange)
+    })
+    |> Repo.insert!()
+  end
 
   def character_fixture(attrs \\ %{}) do
     attrs = Enum.into(attrs, %{})

@@ -25,7 +25,7 @@ defmodule EduBaseWeb.HomeLive do
           icon="hero-language"
           title="中文词典"
           description="查字、查词，观看笔顺动画"
-          href={~p"/dictionary?dict=zh"}
+          href={~p"/dictionary/cn"}
         />
         <.tool_card
           icon="hero-book-open"
@@ -36,7 +36,8 @@ defmodule EduBaseWeb.HomeLive do
         <.tool_card
           icon="hero-book-open"
           title="英文词典"
-          description="查单词、看例句、听发音"
+          description="查单词、词形变化、词频与考试标签"
+          href={~p"/dictionary/en"}
         />
         <.tool_card
           icon="hero-clock"

@@ -143,6 +143,61 @@ defmodule EduBase.Dictionary.Chinese do
   ## 详情查询
 
   @doc """
+  返回随机一页词条（默认打开页面时展示）：随机 12 个汉字，
+  词语优先取包含这些汉字的词条，不足时用随机词语补足。
+
+  词语表较大，随机补足时用 id 区间抽样避免全表随机排序。
+  """
+  def random_entries do
+    characters = random_characters(12)
+    chars = Enum.map(characters, & &1.char)
+
+    words =
+      case related_words(chars, 20) do
+        related when length(related) < 20 ->
+          related ++ random_words(20 - length(related), Enum.map(related, & &1.id))
+
+        related ->
+          related
+      end
+
+    %{characters: characters, words: words}
+  end
+
+  defp random_characters(limit) do
+    Repo.all(from c in Character, order_by: fragment("RANDOM()"), limit: ^limit)
+  end
+
+  defp related_words([], _limit), do: []
+
+  defp related_words(chars, limit) do
+    matching =
+      Enum.reduce(chars, Word, fn char, acc ->
+        or_where(acc, [w], like(w.word, ^"%#{escape_like(char)}%"))
+      end)
+      |> limit(^(limit * 10))
+
+    Repo.all(from w in subquery(matching), order_by: fragment("RANDOM()"), limit: ^limit)
+  end
+
+  defp random_words(limit, exclude_ids) do
+    case Repo.aggregate(Word, :max, :id) do
+      nil ->
+        []
+
+      max_id ->
+        start = :rand.uniform(max(max_id - limit * 3, 1))
+
+        Repo.all(
+          from w in Word,
+            where: w.id >= ^start and w.id not in ^exclude_ids,
+            order_by: [asc: w.id],
+            limit: ^limit
+        )
+    end
+  end
+
+  @doc """
   Fetches a single character by its glyph, e.g. `lookup_character("学")`.
   """
   def lookup_character(char) when is_binary(char) do
@@ -188,5 +243,9 @@ defmodule EduBase.Dictionary.Chinese do
 
   defp stroke_codepoint(<<c::utf8>>) do
     c |> Integer.to_string(16) |> String.upcase()
+  end
+
+  defp escape_like(text) do
+    String.replace(text, ~r/[%_\\]/, fn char -> "\\" <> char end)
   end
 end

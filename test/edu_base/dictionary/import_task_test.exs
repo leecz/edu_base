@@ -131,10 +131,37 @@ defmodule Mix.Tasks.EduBase.ImportTest do
     assert Repo.aggregate(EduBase.Poetry.Poem, :count) == 2
   end
 
+  test "imports english words from ecdict csv" do
+    Mix.Tasks.EduBase.Import.run(["english_words"])
+
+    alias EduBase.Dictionary.English.Word, as: EnglishWord
+    assert Repo.aggregate(EnglishWord, :count) == 7
+
+    hood = Repo.get_by!(EnglishWord, word: "'hood")
+    assert hood.phonetic == "hʊd"
+    # 字面 "\n" 还原为真实换行
+    assert hood.translation =~ "n. 罩；风帽"
+    assert hood.translation =~ "\nv. 覆盖"
+    assert hood.bnc == nil
+    assert hood.frq == nil
+    assert hood.oxford == false
+
+    gate = Repo.get_by!(EnglishWord, word: "-gate")
+    assert gate.translation =~ "n. 大门"
+    assert gate.definition == nil
+
+    run = Repo.one!(ImportRun)
+    assert run.dataset == "english_words"
+    assert run.status == "success"
+    assert run.records_count == 7
+  end
+
   test "verify reports counts and samples" do
     Mix.Tasks.EduBase.Import.run(["chinese_chars"])
     Mix.Task.reenable("edu_base.import")
     Mix.Tasks.EduBase.Import.run(["chinese_words"])
+    Mix.Task.reenable("edu_base.import")
+    Mix.Tasks.EduBase.Import.run(["english_words"])
     Mix.Task.reenable("edu_base.import")
 
     Mix.Tasks.EduBase.Import.run(["verify"])

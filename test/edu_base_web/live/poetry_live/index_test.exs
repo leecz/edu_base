@@ -8,6 +8,17 @@ defmodule EduBaseWeb.PoetryLive.IndexTest do
     {:ok, lv, _html} = live(conn, ~p"/poetry")
 
     assert has_element?(lv, "#poetry-search-form")
+    assert has_element?(lv, "#poetry-search-bar.sticky")
+    assert has_element?(lv, "#back-to-top")
+  end
+
+  test "shows a random page of poems when no query is given", %{conn: conn} do
+    poem_fixture(%{title: "静夜思"})
+
+    {:ok, lv, _html} = live(conn, ~p"/poetry")
+
+    assert has_element?(lv, "#poem-results button", "静夜思")
+    refute has_element?(lv, "#load-more")
   end
 
   test "result list shows title, author, collection and only the first two lines", %{conn: conn} do
@@ -22,7 +33,7 @@ defmodule EduBaseWeb.PoetryLive.IndexTest do
 
     assert has_element?(lv, "#poem-results button", "静夜思")
     assert has_element?(lv, "#poem-results button", "李白")
-    assert has_element?(lv, "#poem-results .badge", "唐")
+    assert has_element?(lv, "#poem-results button", "李白 · 唐")
     assert has_element?(lv, "#poem-results button", "床前明月光，疑是地上霜。")
     assert has_element?(lv, "#poem-results button", "举头望明月，低头思故乡。")
     refute has_element?(lv, "#poem-results", "第三行不应显示")
@@ -121,6 +132,19 @@ defmodule EduBaseWeb.PoetryLive.IndexTest do
     assert has_element?(lv, "[id^='poem-detail-']")
 
     lv |> element("#close-poem-detail") |> render_click()
+
+    refute has_element?(lv, "[id^='poem-detail-']")
+  end
+
+  test "clicking the backdrop closes the detail panel", %{conn: conn} do
+    poem = poem_fixture(%{title: "静夜思"})
+
+    {:ok, lv, _html} = live(conn, ~p"/poetry?q=静夜思")
+
+    lv |> element(~s{#poem-results button[phx-value-id="#{poem.id}"]}) |> render_click()
+    assert has_element?(lv, "#poem-detail-backdrop")
+
+    lv |> element("#poem-detail-backdrop") |> render_click()
 
     refute has_element?(lv, "[id^='poem-detail-']")
   end

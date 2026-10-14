@@ -35,7 +35,7 @@ defmodule EduBaseWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8 border-b border-base-300">
+    <header class="navbar sticky top-0 z-40 px-4 sm:px-6 lg:px-8 border-b border-base-300 bg-base-100/80 backdrop-blur">
       <div class="flex-1">
         <a href="/" class="flex w-fit items-center gap-2">
           <span class="text-lg font-bold">EduBase 学习工具</span>
@@ -72,8 +72,8 @@ defmodule EduBaseWeb.Layouts do
       </div>
     </header>
 
-    <main class="px-4 py-10 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-4xl space-y-4">
+    <main class="px-4 py-10 sm:px-6 lg:px-8 bg-base-200 min-h-[calc(100vh-4rem)]">
+      <div class="mx-auto max-w-[68.5rem] space-y-4">
         {render_slot(@inner_block)}
       </div>
     </main>
@@ -139,28 +139,40 @@ defmodule EduBaseWeb.Layouts do
   def theme_toggle(assigns) do
     ~H"""
     <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
+      <div class="absolute w-1/4 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/4 [[data-theme=sepia]_&]:left-2/4 [[data-theme=dark]_&]:left-3/4 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
 
       <button
-        class="flex p-2 cursor-pointer w-1/3"
+        class="flex p-2 cursor-pointer w-1/4 justify-center"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="system"
+        aria-label="跟随系统主题"
       >
         <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
 
       <button
-        class="flex p-2 cursor-pointer w-1/3"
+        class="flex p-2 cursor-pointer w-1/4 justify-center"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="light"
+        aria-label="浅色主题"
       >
         <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
 
       <button
-        class="flex p-2 cursor-pointer w-1/3"
+        class="flex p-2 cursor-pointer w-1/4 justify-center"
+        phx-click={JS.dispatch("phx:set-theme")}
+        data-phx-theme="sepia"
+        aria-label="护眼羊皮纸主题"
+      >
+        <.icon name="hero-swatch-micro" class="size-4 opacity-75 hover:opacity-100" />
+      </button>
+
+      <button
+        class="flex p-2 cursor-pointer w-1/4 justify-center"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="dark"
+        aria-label="深色主题"
       >
         <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
