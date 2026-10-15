@@ -15,7 +15,7 @@ defmodule EduBaseWeb.HomeLive do
             你好！
           <% end %>
           <:subtitle>
-            选择一个工具开始学习（无需登录；登录后可记录查词历史）
+            选择一个工具开始学习（无需登录；登录后可加入学习与复习）
           </:subtitle>
         </.header>
       </div>
@@ -45,11 +45,27 @@ defmodule EduBaseWeb.HomeLive do
           description="全四册课文朗读、单句点读、中英对照"
           href={~p"/courses"}
         />
-        <.tool_card
-          icon="hero-clock"
-          title="查词历史"
-          description="回看你查过的字和单词"
-        />
+        <%= if @current_scope && @current_scope.user do %>
+          <.tool_card
+            icon="hero-arrow-path"
+            title="今日复习"
+            description={if(@due_count > 0, do: "#{@due_count} 项待复习，趁热打铁", else: "暂无到期项，去词典或课文页加入学习")}
+            href={~p"/review"}
+          />
+          <.tool_card
+            icon="hero-bookmark"
+            title="我的学习"
+            description="集中管理已加入学习的字词、诗词与课文"
+            href={~p"/learning"}
+          />
+        <% else %>
+          <.tool_card
+            icon="hero-arrow-path"
+            title="今日复习"
+            description="登录后把字词、诗词、课文加入学习，按遗忘曲线复习"
+            href={~p"/users/log-in"}
+          />
+        <% end %>
       </div>
     </Layouts.app>
     """
@@ -57,7 +73,13 @@ defmodule EduBaseWeb.HomeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket}
+    due_count =
+      case socket.assigns.current_scope && socket.assigns.current_scope.user do
+        nil -> 0
+        user -> EduBase.Cognitive.due_count(user)
+      end
+
+    {:ok, assign(socket, :due_count, due_count)}
   end
 
   attr :icon, :string, required: true

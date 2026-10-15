@@ -3,6 +3,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
 
   import EduBaseWeb.DictionaryLive.Chinese.EntryComponents
 
+  alias EduBase.Cognitive
   alias EduBase.Dictionary.Chinese
   alias EduBase.Dictionary.Chinese.Word
 
@@ -39,6 +40,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
      |> assign(:results, results)
      |> assign(:suggestions, suggestions)
      |> assign(:entry, nil)
+     |> assign(:entry_learned, nil)
      |> assign(:selected_query, nil)
      |> assign(:entry_characters, [])}
   end
@@ -52,6 +54,38 @@ defmodule EduBaseWeb.DictionaryLive.Index do
     {:noreply, assign_entry(socket, query)}
   end
 
+  def handle_event("toggle_learn", %{"type" => type, "ref_key" => ref_key}, socket) do
+    with %EduBase.Accounts.User{} = user <- current_user(socket),
+         payload when not is_nil(payload) <- learn_payload(socket.assigns.entry) do
+      {:ok, action} = Cognitive.toggle_item(user, type, ref_key, payload)
+
+      {:noreply,
+       socket
+       |> assign(:entry_learned, action == :added)
+       |> put_flash(:info, if(action == :added, do: "已加入学习", else: "已移出学习"))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  # 词条摘要（复习卡片背面用），jsonb 统一字符串键
+  defp learn_payload({:character, char}),
+    do: %{"char" => char.char, "pinyin" => char.pinyin, "definition" => char.definition}
+
+  defp learn_payload({:word, word}),
+    do: %{"word" => word.word, "pinyin" => word.pinyin, "definition" => word.definition}
+
+  defp learn_payload(_), do: nil
+
+  defp learned?(socket, type, ref_key) do
+    case current_user(socket) do
+      nil -> nil
+      user -> Cognitive.learning?(user, type, ref_key)
+    end
+  end
+
+  defp current_user(socket), do: socket.assigns.current_scope && socket.assigns.current_scope.user
+
   defp assign_entry(socket, query) do
     if String.length(query) == 1 do
       case Chinese.lookup_character(query) do
@@ -61,6 +95,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
         char ->
           socket
           |> assign(:entry, {:character, char})
+          |> assign(:entry_learned, learned?(socket, "chinese_char", char.char))
           |> assign(:selected_query, char.char)
       end
     else
@@ -71,6 +106,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
         word ->
           socket
           |> assign(:entry, {:word, word})
+          |> assign(:entry_learned, learned?(socket, "chinese_word", word.word))
           |> assign(:selected_query, word.word)
           |> assign(:entry_characters, Chinese.word_characters(word))
       end
@@ -269,6 +305,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
                 entry={@entry}
                 selected_query={@selected_query}
                 entry_characters={@entry_characters}
+                learned={@entry_learned}
               />
 
               <div :if={@results.words != []} id="word-results" class="lg:col-start-1">
@@ -313,6 +350,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
                 entry={@entry}
                 selected_query={@selected_query}
                 entry_characters={@entry_characters}
+                learned={@entry_learned}
               />
             </div>
         <% end %>
@@ -324,6 +362,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
   attr :entry, :any, required: true
   attr :selected_query, :string, required: true
   attr :entry_characters, :list, default: []
+  attr :learned, :any, default: nil
 
   # 详情面板：移动端紧跟被点击的结果区块，桌面端固定为右侧栏
   defp entry_detail_panel(assigns) do
@@ -336,9 +375,9 @@ defmodule EduBaseWeb.DictionaryLive.Index do
     >
       <%= case @entry do %>
         <% {:character, char} -> %>
-          <.character_detail char={char} />
+          <.character_detail char={char} learned={@learned} />
         <% {:word, word} -> %>
-          <.word_detail word={word} characters={@entry_characters} />
+          <.word_detail word={word} characters={@entry_characters} learned={@learned} />
       <% end %>
     </div>
     """

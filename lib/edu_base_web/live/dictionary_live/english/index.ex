@@ -3,6 +3,7 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
 
   import EduBaseWeb.DictionaryLive.English.EntryComponents
 
+  alias EduBase.Cognitive
   alias EduBase.Dictionary.English
 
   @impl true
@@ -22,7 +23,8 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
      |> assign(:query, query)
      |> assign(:search_form, to_form(%{"q" => query}))
      |> assign(:results, results)
-     |> assign(:entry, nil)}
+     |> assign(:entry, nil)
+     |> assign(:entry_learned, nil)}
   end
 
   @impl true
@@ -31,12 +33,46 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
   end
 
   def handle_event("show_entry", %{"word" => word}, socket) do
-    {:noreply, assign(socket, :entry, English.lookup_word(word))}
+    entry = English.lookup_word(word)
+
+    {:noreply,
+     socket
+     |> assign(:entry, entry)
+     |> assign(:entry_learned, learned?(socket, "english_word", word))}
   end
 
   def handle_event("close_entry", _params, socket) do
     {:noreply, assign(socket, :entry, nil)}
   end
+
+  def handle_event("toggle_learn", %{"type" => type, "ref_key" => ref_key}, socket) do
+    with %EduBase.Accounts.User{} = user <- current_user(socket),
+         entry when not is_nil(entry) <- socket.assigns.entry do
+      payload = %{
+        "word" => entry.word,
+        "phonetic" => entry.phonetic,
+        "translation" => entry.translation
+      }
+
+      {:ok, action} = Cognitive.toggle_item(user, type, ref_key, payload)
+
+      {:noreply,
+       socket
+       |> assign(:entry_learned, action == :added)
+       |> put_flash(:info, if(action == :added, do: "已加入学习", else: "已移出学习"))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp learned?(socket, type, ref_key) do
+    case current_user(socket) do
+      nil -> nil
+      user -> Cognitive.learning?(user, type, ref_key)
+    end
+  end
+
+  defp current_user(socket), do: socket.assigns.current_scope && socket.assigns.current_scope.user
 
   @impl true
   def render(assigns) do
@@ -125,7 +161,7 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
                 </li>
               </ul>
 
-              <.english_detail :if={@entry} word={@entry} />
+              <.english_detail :if={@entry} word={@entry} learned={@entry_learned} />
             </div>
         <% end %>
       </div>

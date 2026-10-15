@@ -7,6 +7,9 @@ defmodule EduBase.DictionaryFixtures do
   alias EduBase.Dictionary.English.Word, as: EnglishWord
   alias EduBase.Repo
 
+  # 并发测试会插入相同的字/词（如「学习」），唯一索引上的并发 INSERT 可能死锁，
+  # 因此 fixture 一律 upsert（冲突即忽略）后回读。
+
   def english_word_fixture(attrs \\ %{}) do
     attrs = Enum.into(attrs, %{})
 
@@ -29,7 +32,9 @@ defmodule EduBase.DictionaryFixtures do
       frq: Map.get(attrs, :frq),
       exchange: Map.get(attrs, :exchange)
     })
-    |> Repo.insert!()
+    |> Repo.insert!(on_conflict: :nothing, conflict_target: :word)
+
+    Repo.get_by!(EnglishWord, word: word_text)
   end
 
   def character_fixture(attrs \\ %{}) do
@@ -50,7 +55,9 @@ defmodule EduBase.DictionaryFixtures do
       structure: Map.get(attrs, :structure, "独体"),
       definition: Map.get(attrs, :definition, "示例释义")
     })
-    |> Repo.insert!()
+    |> Repo.insert!(on_conflict: :nothing, conflict_target: :char)
+
+    Repo.get_by!(Character, char: char)
   end
 
   def word_fixture(attrs \\ %{}) do
@@ -71,7 +78,9 @@ defmodule EduBase.DictionaryFixtures do
       example: Map.get(attrs, :example),
       source: Map.get(attrs, :source)
     })
-    |> Repo.insert!()
+    |> Repo.insert!(on_conflict: :nothing, conflict_target: :word)
+
+    Repo.get_by!(Word, word: word_text)
   end
 
   def word_character_fixture(word, character, position) do

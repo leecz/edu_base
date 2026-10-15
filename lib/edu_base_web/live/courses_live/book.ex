@@ -3,6 +3,7 @@ defmodule EduBaseWeb.CoursesLive.Book do
 
   import EduBaseWeb.CoursesLive.Components
 
+  alias EduBase.Cognitive
   alias EduBase.Courses
   alias EduBase.Courses.Lesson
 
@@ -48,12 +49,61 @@ defmodule EduBaseWeb.CoursesLive.Book do
      |> assign(:page_title, "#{lesson.title} · #{socket.assigns.book.title}")
      |> assign(:lesson, lesson)
      |> assign(:lesson_number, number)
-     |> assign(:lesson_title, title)}
+     |> assign(:lesson_title, title)
+     |> assign(:lesson_learned, lesson_learned?(socket, lesson))
+     |> assign(:last_result, last_result(socket, lesson))}
+  end
+
+  # 登录用户是否已把本课加入学习
+  defp lesson_learned?(socket, lesson) do
+    case socket.assigns.current_scope && socket.assigns.current_scope.user do
+      nil -> nil
+      user -> Cognitive.learning?(user, "nce_lesson", to_string(lesson.id))
+    end
+  end
+
+  # 登录用户最近一次的默写成绩（用于课文页徽章）
+  defp last_result(socket, lesson) do
+    case socket.assigns.current_scope && socket.assigns.current_scope.user do
+      nil ->
+        nil
+
+      user ->
+        with %EduBase.Learning.Item{} = item <-
+               EduBase.Study.get_item("nce_lesson", to_string(lesson.id)),
+             %EduBase.Study.Session{} = session <-
+               EduBase.Study.latest_session_for_item(user, item) do
+          %{session: session, stats: EduBase.Study.session_stats(session.id)}
+        else
+          _ -> nil
+        end
+    end
   end
 
   @impl true
   def handle_event("toggle_sidebar", _params, socket) do
     {:noreply, assign(socket, :sidebar_open, not socket.assigns.sidebar_open)}
+  end
+
+  def handle_event("toggle_learn", %{"type" => type, "ref_key" => ref_key}, socket) do
+    with %EduBase.Accounts.User{} = user <-
+           socket.assigns.current_scope && socket.assigns.current_scope.user,
+         %EduBase.Courses.Lesson{} = lesson <- socket.assigns.lesson do
+      payload = %{
+        "title" => lesson.title,
+        "book" => socket.assigns.book.title,
+        "book_id" => socket.assigns.book.id
+      }
+
+      {:ok, action} = Cognitive.toggle_item(user, type, ref_key, payload)
+
+      {:noreply,
+       socket
+       |> assign(:lesson_learned, action == :added)
+       |> put_flash(:info, if(action == :added, do: "已加入学习", else: "已移出学习"))}
+    else
+      _ -> {:noreply, socket}
+    end
   end
 
   @impl true
@@ -148,6 +198,28 @@ defmodule EduBaseWeb.CoursesLive.Book do
                 <p class="mt-0.5 text-sm text-base-content/55">
                   {@book.subtitle} · {length(@lesson.sentences)} 句
                 </p>
+              </div>
+              <.link
+                :if={@last_result}
+                navigate={~p"/study/sessions/#{@last_result.session.id}"}
+                id="last-result"
+                class="btn btn-ghost btn-sm shrink-0 text-base-content/60"
+              >
+                上次默写：对 {@last_result.stats.correct}/{@last_result.stats.attempts}
+              </.link>
+              <div class="ml-auto flex shrink-0 items-center gap-2">
+                <.learn_button
+                  type="nce_lesson"
+                  ref_key={to_string(@lesson.id)}
+                  learned={@lesson_learned}
+                />
+                <.link
+                  navigate={~p"/courses/#{@book.id}/lessons/#{@lesson.id}/dictation"}
+                  id="dictation-link"
+                  class="btn btn-primary btn-sm"
+                >
+                  <.icon name="hero-pencil-square" class="size-4" /> 默写练习
+                </.link>
               </div>
             </div>
 

@@ -502,4 +502,38 @@ defmodule EduBaseWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+  @doc """
+  「加入学习 / 移出学习」切换按钮，仅登录用户可见（`learned` 为 nil 时不渲染）。
+  点击后向所在 LiveView 发送 `toggle_learn` 事件，附带 `type` 与 `ref_key`。
+  """
+  attr :type, :string, required: true
+  attr :ref_key, :string, required: true
+  attr :learned, :any, required: true
+
+  def learn_button(assigns) do
+    ~H"""
+    <button
+      :if={@learned != nil}
+      type="button"
+      id={"learn-btn-#{@type}"}
+      phx-click="toggle_learn"
+      phx-value-type={@type}
+      phx-value-ref_key={@ref_key}
+      class={[
+        "btn btn-sm shrink-0 transition-colors",
+        if(@learned,
+          do: "btn-outline btn-primary",
+          else: "btn-ghost text-base-content/60 hover:text-primary"
+        )
+      ]}
+    >
+      <.icon
+        name={if(@learned, do: "hero-bookmark-solid", else: "hero-bookmark")}
+        class="size-4"
+      />
+      {if(@learned, do: "移出学习", else: "加入学习")}
+    </button>
+    """
+  end
 end

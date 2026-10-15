@@ -19,14 +19,15 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
   end
 
   test "random words prefer ones containing the shown characters", %{conn: conn} do
-    character_fixture(%{char: "学", pinyin: "xué"})
-    word_fixture(%{word: "学习", pinyin: "xué xí"})
-    word_fixture(%{word: "跑步", pinyin: "pǎo bù"})
+    # 用词需避开其他测试的 fixture（并发插入相同唯一键会死锁）
+    character_fixture(%{char: "鸽", pinyin: "gē"})
+    word_fixture(%{word: "鸽子", pinyin: "gē zi"})
+    word_fixture(%{word: "瀑布", pinyin: "pù bù"})
 
     {:ok, lv, _html} = live(conn, ~p"/dictionary/cn")
 
-    assert has_element?(lv, "#char-results button", "学")
-    assert has_element?(lv, "#word-results button", "学习")
+    assert has_element?(lv, "#char-results button", "鸽")
+    assert has_element?(lv, "#word-results button", "鸽子")
   end
 
   test "searches a single character and shows a result button", %{conn: conn} do

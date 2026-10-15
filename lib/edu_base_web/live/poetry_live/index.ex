@@ -1,6 +1,7 @@
 defmodule EduBaseWeb.PoetryLive.Index do
   use EduBaseWeb, :live_view
 
+  alias EduBase.Cognitive
   alias EduBase.Poetry
 
   @impl true
@@ -30,6 +31,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
      |> assign(:results, results)
      |> assign(:total, total)
      |> assign(:selected_poem, nil)
+     |> assign(:poem_learned, nil)
      |> assign(:show_pinyin, false)}
   end
 
@@ -47,7 +49,18 @@ defmodule EduBaseWeb.PoetryLive.Index do
 
   def handle_event("show_poem", %{"id" => id}, socket) do
     selected = Enum.find(socket.assigns.results || [], &(to_string(&1.id) == id))
-    {:noreply, assign(socket, :selected_poem, selected)}
+
+    learned =
+      case {current_user(socket), selected} do
+        {nil, _} -> nil
+        {_, nil} -> nil
+        {user, poem} -> Cognitive.learning?(user, "poem", poem.digest)
+      end
+
+    {:noreply,
+     socket
+     |> assign(:selected_poem, selected)
+     |> assign(:poem_learned, learned)}
   end
 
   def handle_event("toggle_pinyin", _params, socket) do
@@ -57,6 +70,29 @@ defmodule EduBaseWeb.PoetryLive.Index do
   def handle_event("close_poem", _params, socket) do
     {:noreply, assign(socket, :selected_poem, nil)}
   end
+
+  def handle_event("toggle_learn", %{"type" => type, "ref_key" => ref_key}, socket) do
+    with %EduBase.Accounts.User{} = user <- current_user(socket),
+         %{} = poem <- socket.assigns.selected_poem do
+      payload = %{
+        "title" => poem.title,
+        "author" => poem.author,
+        "collection" => poem.collection,
+        "content" => poem.content
+      }
+
+      {:ok, action} = Cognitive.toggle_item(user, type, ref_key, payload)
+
+      {:noreply,
+       socket
+       |> assign(:poem_learned, action == :added)
+       |> put_flash(:info, if(action == :added, do: "已加入学习", else: "已移出学习"))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp current_user(socket), do: socket.assigns.current_scope && socket.assigns.current_scope.user
 
   @impl true
   def render(assigns) do
@@ -187,7 +223,12 @@ defmodule EduBaseWeb.PoetryLive.Index do
                 aria-hidden="true"
                 class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px] lg:hidden"
               />
-              <.poem_detail :if={@selected_poem} poem={@selected_poem} show_pinyin={@show_pinyin} />
+              <.poem_detail
+                :if={@selected_poem}
+                poem={@selected_poem}
+                show_pinyin={@show_pinyin}
+                learned={@poem_learned}
+              />
             </div>
         <% end %>
 
@@ -232,6 +273,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
 
   attr :poem, :any, required: true
   attr :show_pinyin, :boolean, default: false
+  attr :learned, :any, default: nil
 
   # 详情面板：窄屏为底部滑上弹窗，桌面端固定为右侧栏
   defp poem_detail(assigns) do
@@ -256,6 +298,7 @@ defmodule EduBaseWeb.PoetryLive.Index do
           </p>
         </div>
         <div class="ml-auto flex shrink-0 items-center gap-1">
+          <.learn_button type="poem" ref_key={@poem.digest} learned={@learned} />
           <button
             :if={@poem.pinyin}
             type="button"

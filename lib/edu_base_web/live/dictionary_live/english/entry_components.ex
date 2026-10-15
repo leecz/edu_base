@@ -8,6 +8,7 @@ defmodule EduBaseWeb.DictionaryLive.English.EntryComponents do
   alias EduBase.Dictionary.English
 
   attr :word, :any, required: true
+  attr :learned, :any, default: nil
 
   # 详情面板：移动端紧跟结果列表，桌面端固定为右侧栏
   def english_detail(assigns) do
@@ -35,6 +36,7 @@ defmodule EduBaseWeb.DictionaryLive.English.EntryComponents do
         >
           <.icon name="hero-speaker-wave" class="size-5" />
         </button>
+        <.learn_button type="english_word" ref_key={@word.word} learned={@learned} />
         <button
           type="button"
           id="close-en-detail"

@@ -10,6 +10,7 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
   alias EduBase.Dictionary.Chinese.Word
 
   attr :char, :any, required: true
+  attr :learned, :any, default: nil
 
   def character_detail(assigns) do
     ~H"""
@@ -17,17 +18,20 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
       <div class="shrink-0 text-center">
         <div class="text-8xl font-serif leading-none">{@char.char}</div>
         <div class="mt-3 text-xl text-base-content/70">{@char.pinyin}</div>
-        <button
-          type="button"
-          id={"speak-char-#{@char.char}"}
-          phx-hook="Speak"
-          data-text={@char.char}
-          data-lang="zh-CN"
-          aria-label={"朗读「#{@char.char}」"}
-          class="btn btn-ghost btn-sm btn-circle mt-2 text-base-content/50 hover:text-primary"
-        >
-          <.icon name="hero-speaker-wave" class="size-5" />
-        </button>
+        <div class="mt-2 flex items-center justify-center gap-1">
+          <button
+            type="button"
+            id={"speak-char-#{@char.char}"}
+            phx-hook="Speak"
+            data-text={@char.char}
+            data-lang="zh-CN"
+            aria-label={"朗读「#{@char.char}」"}
+            class="btn btn-ghost btn-sm btn-circle text-base-content/50 hover:text-primary"
+          >
+            <.icon name="hero-speaker-wave" class="size-5" />
+          </button>
+          <.learn_button type="chinese_char" ref_key={@char.char} learned={@learned} />
+        </div>
       </div>
 
       <div class="flex-1 space-y-6">
@@ -53,6 +57,7 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
 
   attr :word, :any, required: true
   attr :characters, :list, default: []
+  attr :learned, :any, default: nil
 
   def word_detail(assigns) do
     ~H"""
@@ -86,6 +91,7 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
         >
           <.icon name="hero-speaker-wave" class="size-5" />
         </button>
+        <.learn_button type="chinese_word" ref_key={@word.word} learned={@learned} />
       </div>
       <div :if={@word.pinyin} class="mt-2 text-xl text-base-content/70">{@word.pinyin}</div>
 
