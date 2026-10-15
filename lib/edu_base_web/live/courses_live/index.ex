@@ -14,7 +14,7 @@ defmodule EduBaseWeb.CoursesLive.Index do
   def handle_params(_params, _uri, socket) do
     {:noreply,
      socket
-     |> assign(:page_title, "英语课程")
+     |> assign(:page_title, "新概念英语")
      |> assign(:books, Courses.list_books())}
   end
 
@@ -24,8 +24,8 @@ defmodule EduBaseWeb.CoursesLive.Index do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto w-full max-w-4xl">
         <.header>
-          英语课程
-          <:subtitle>新概念英语全四册 · 课文朗读、单句点读、中英对照</:subtitle>
+          新概念英语
+          <:subtitle>全四册课文朗读 · 单句点读 · 中英对照</:subtitle>
         </.header>
 
         <div :if={@books == []} class="mt-12 text-center text-base-content/50">

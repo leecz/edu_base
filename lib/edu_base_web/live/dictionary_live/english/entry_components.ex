@@ -25,6 +25,18 @@ defmodule EduBaseWeb.DictionaryLive.English.EntryComponents do
         </div>
         <button
           type="button"
+          id={"speak-en-#{@word.id}"}
+          phx-hook="Speak"
+          data-text={@word.word}
+          data-lang="en-US"
+          data-voice="youdao"
+          aria-label={"朗读 #{@word.word}"}
+          class="btn btn-ghost btn-sm btn-circle shrink-0 text-base-content/50 hover:text-primary"
+        >
+          <.icon name="hero-speaker-wave" class="size-5" />
+        </button>
+        <button
+          type="button"
           id="close-en-detail"
           phx-click="close_entry"
           aria-label="关闭详情"

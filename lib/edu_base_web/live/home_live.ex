@@ -41,8 +41,8 @@ defmodule EduBaseWeb.HomeLive do
         />
         <.tool_card
           icon="hero-speaker-wave"
-          title="英语课程"
-          description="新概念英语课文朗读、单句点读、中英对照"
+          title="新概念英语"
+          description="全四册课文朗读、单句点读、中英对照"
           href={~p"/courses"}
         />
         <.tool_card

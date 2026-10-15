@@ -29,6 +29,24 @@ defmodule EduBaseWeb.DictionaryLive.English.IndexTest do
     assert has_element?(lv, "#en-results button", "n. 苹果")
   end
 
+  test "result rows and detail panel have speak buttons", %{conn: conn} do
+    english_word_fixture(%{word: "apple"})
+
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/en?q=apple")
+
+    assert has_element?(
+             lv,
+             ~s{#en-results button[data-lang="en-US"][data-voice="youdao"][data-text="apple"]}
+           )
+
+    lv |> element(~s{#en-results button[phx-value-word="apple"]}) |> render_click()
+
+    assert has_element?(
+             lv,
+             ~s{[id^="en-detail-"] button[data-lang="en-US"][data-voice="youdao"][data-text="apple"]}
+           )
+  end
+
   test "submitting the form patches the URL", %{conn: conn} do
     english_word_fixture(%{word: "apple"})
 

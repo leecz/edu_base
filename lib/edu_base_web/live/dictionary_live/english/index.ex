@@ -87,15 +87,18 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
           <% true -> %>
             <div class={["mt-8 grid items-start gap-5", @entry && "lg:grid-cols-2"]}>
               <ul id="en-results" class="space-y-3 lg:col-start-1 lg:row-start-1">
-                <li :for={word <- @results}>
+                <li
+                  :for={word <- @results}
+                  class={[
+                    "flex items-stretch rounded-xl border border-base-300 bg-base-100 hover:border-primary/50 hover:shadow-sm transition-all",
+                    @entry && @entry.id == word.id && "border-primary shadow-sm"
+                  ]}
+                >
                   <button
                     type="button"
                     phx-click="show_entry"
                     phx-value-word={word.word}
-                    class={[
-                      "w-full cursor-pointer rounded-xl border border-base-300 bg-base-100 px-5 py-4 text-left hover:border-primary/50 hover:shadow-sm transition-all",
-                      @entry && @entry.id == word.id && "border-primary shadow-sm"
-                    ]}
+                    class="min-w-0 flex-1 cursor-pointer px-5 py-4 text-left"
                   >
                     <div class="flex items-baseline gap-2 flex-wrap">
                       <span class="text-lg font-semibold">{word.word}</span>
@@ -106,6 +109,18 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
                     <p :if={word.translation} class="mt-1 text-sm text-base-content/70 line-clamp-1">
                       {word.translation |> String.split("\n") |> hd()}
                     </p>
+                  </button>
+                  <button
+                    type="button"
+                    id={"speak-en-list-#{word.id}"}
+                    phx-hook="Speak"
+                    data-text={word.word}
+                    data-lang="en-US"
+                    data-voice="youdao"
+                    aria-label={"朗读 #{word.word}"}
+                    class="btn btn-ghost btn-circle shrink-0 self-center mr-2 text-base-content/40 hover:text-primary"
+                  >
+                    <.icon name="hero-speaker-wave" class="size-5" />
                   </button>
                 </li>
               </ul>

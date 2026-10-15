@@ -17,6 +17,17 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
       <div class="shrink-0 text-center">
         <div class="text-8xl font-serif leading-none">{@char.char}</div>
         <div class="mt-3 text-xl text-base-content/70">{@char.pinyin}</div>
+        <button
+          type="button"
+          id={"speak-char-#{@char.char}"}
+          phx-hook="Speak"
+          data-text={@char.char}
+          data-lang="zh-CN"
+          aria-label={"朗读「#{@char.char}」"}
+          class="btn btn-ghost btn-sm btn-circle mt-2 text-base-content/50 hover:text-primary"
+        >
+          <.icon name="hero-speaker-wave" class="size-5" />
+        </button>
       </div>
 
       <div class="flex-1 space-y-6">
@@ -64,6 +75,17 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
           <% end %>
         </h1>
         <span :if={Word.idiom?(@word)} class="badge badge-outline">成语</span>
+        <button
+          type="button"
+          id={"speak-word-#{@word.id}"}
+          phx-hook="Speak"
+          data-text={@word.word}
+          data-lang="zh-CN"
+          aria-label={"朗读「#{@word.word}」"}
+          class="btn btn-ghost btn-sm btn-circle self-center text-base-content/50 hover:text-primary"
+        >
+          <.icon name="hero-speaker-wave" class="size-5" />
+        </button>
       </div>
       <div :if={@word.pinyin} class="mt-2 text-xl text-base-content/70">{@word.pinyin}</div>
 

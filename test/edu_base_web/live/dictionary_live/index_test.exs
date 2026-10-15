@@ -49,6 +49,28 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
     assert has_element?(lv, "#word-results button", "学校")
   end
 
+  test "word rows and word detail have speak buttons", %{conn: conn} do
+    word_fixture(%{word: "学习", pinyin: "xué xí"})
+
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=学习")
+
+    assert has_element?(lv, ~s{#word-results button[data-lang="zh-CN"][data-text="学习"]})
+
+    lv |> element(~s{#word-results button[phx-value-query="学习"]}) |> render_click()
+
+    assert has_element?(lv, ~s{#word-detail button[data-lang="zh-CN"][data-text="学习"]})
+  end
+
+  test "character detail has a speak button", %{conn: conn} do
+    character_fixture(%{char: "永", pinyin: "yǒng"})
+
+    {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=永")
+
+    lv |> element(~s{#char-results button[phx-value-query="永"]}) |> render_click()
+
+    assert has_element?(lv, ~s{#character-detail button[data-lang="zh-CN"][data-text="永"]})
+  end
+
   test "searches by pinyin without tones", %{conn: conn} do
     character_fixture(%{char: "永", pinyin: "yǒng", pinyin_plain: "yong"})
 

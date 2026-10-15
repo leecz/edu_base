@@ -276,13 +276,13 @@ defmodule EduBaseWeb.DictionaryLive.Index do
                   词语 · 成语
                 </h2>
                 <ul class="mt-3 divide-y divide-base-300 rounded-xl border border-base-300 bg-base-100">
-                  <li :for={word <- @results.words}>
+                  <li :for={word <- @results.words} class="flex items-center">
                     <button
                       type="button"
                       phx-click="show_entry"
                       phx-value-query={word.word}
                       class={[
-                        "flex w-full cursor-pointer items-baseline gap-3 px-4 py-3 text-left hover:bg-base-200/50 transition-colors",
+                        "flex min-w-0 flex-1 cursor-pointer items-baseline gap-3 px-4 py-3 text-left hover:bg-base-200/50 transition-colors",
                         @selected_query == word.word && "bg-base-200/60"
                       ]}
                     >
@@ -292,6 +292,17 @@ defmodule EduBaseWeb.DictionaryLive.Index do
                         成语
                       </span>
                       <span class="truncate text-sm text-base-content/70">{word.definition}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id={"speak-zh-#{word.id}"}
+                      phx-hook="Speak"
+                      data-text={word.word}
+                      data-lang="zh-CN"
+                      aria-label={"朗读「#{word.word}」"}
+                      class="btn btn-ghost btn-sm btn-circle mx-2 shrink-0 text-base-content/40 hover:text-primary"
+                    >
+                      <.icon name="hero-speaker-wave" class="size-4" />
                     </button>
                   </li>
                 </ul>
