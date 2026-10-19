@@ -7,7 +7,7 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <div>
       <.header>
         账号管理
         <:subtitle>创建孩子账号、停用/启用账号、重置密码</:subtitle>
@@ -99,7 +99,7 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
           </table>
         </div>
       </div>
-    </Layouts.app>
+    </div>
     """
   end
 

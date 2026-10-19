@@ -45,6 +45,12 @@ defmodule EduBaseWeb.HomeLive do
           description="全四册课文朗读、单句点读、中英对照"
           href={~p"/courses"}
         />
+        <.tool_card
+          icon="hero-microphone"
+          title="EnglishPod 365"
+          description="365 期情景英语播客 · 字幕点读 · 核心词汇"
+          href={~p"/englishpod"}
+        />
         <%= if @current_scope && @current_scope.user do %>
           <.tool_card
             icon="hero-arrow-path"
@@ -57,6 +63,12 @@ defmodule EduBaseWeb.HomeLive do
             title="我的学习"
             description="集中管理已加入学习的字词、诗词与课文"
             href={~p"/learning"}
+          />
+          <.tool_card
+            icon="hero-squares-2x2"
+            title="学习仪表盘"
+            description="知识点掌握度画像：掌握 / 学习中 / 薄弱 / 未学"
+            href={~p"/dashboard"}
           />
         <% else %>
           <.tool_card

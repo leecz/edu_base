@@ -12,7 +12,7 @@ defmodule EduBaseWeb.CoursesLive.BookTest do
     {:ok, lv, _html} = live(conn, ~p"/courses/#{book.id}")
 
     assert has_element?(lv, "h1", "Excuse Me")
-    assert has_element?(lv, "#lesson-audio")
+    assert has_element?(lv, "#sentence-audio")
     assert has_element?(lv, "#sentence-list li[data-idx='0']", "Excuse me!")
   end
 
@@ -56,7 +56,7 @@ defmodule EduBaseWeb.CoursesLive.BookTest do
     {:ok, lv, _html} = live(conn, ~p"/courses/#{book.id}/lessons/#{lesson.id}")
 
     assert has_element?(lv, "[data-sentences]")
-    assert has_element?(lv, "#lesson-audio[src='https://example.com/audio.mp3']")
+    assert has_element?(lv, "#sentence-audio[src='https://example.com/audio.mp3']")
     assert has_element?(lv, "#toggle-translation")
     assert has_element?(lv, "#toggle-loop")
     assert has_element?(lv, "#toggle-speed")
@@ -85,6 +85,6 @@ defmodule EduBaseWeb.CoursesLive.BookTest do
     {:ok, lv, _html} = live(conn, ~p"/courses/#{book.id}")
 
     assert has_element?(lv, "#sidebar-toggle")
-    refute has_element?(lv, "#lesson-audio")
+    refute has_element?(lv, "#sentence-audio")
   end
 end

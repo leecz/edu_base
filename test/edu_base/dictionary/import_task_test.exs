@@ -156,6 +156,71 @@ defmodule Mix.Tasks.EduBase.ImportTest do
     assert run.records_count == 7
   end
 
+  test "imports englishpod episodes from manifest, srt and md" do
+    Mix.Tasks.EduBase.Import.run(["englishpod"])
+
+    alias EduBase.Courses
+    alias EduBase.Courses.Lesson
+
+    book = Courses.get_book_by_key(Courses.englishpod_key())
+    assert book.title == "EnglishPod 365"
+    assert Courses.list_lessons(book.id) |> length() == 2
+
+    ep1 = Repo.get_by!(Lesson, filename: "englishpod_0001")
+    assert ep1.title == "Difficult Customer"
+    assert ep1.category == "Elementary"
+
+    # 本地存在 mp3 时指向流式路由，不存在时为 nil
+    assert ep1.audio_url ==
+             "/englishpod-audio/1.%20Elementary%20-%20Difficult%20Customer.mp3"
+
+    ep2 = Repo.get_by!(Lesson, filename: "englishpod_0002")
+    assert ep2.audio_url == nil
+
+    # SRT：多行字幕合并为一句，时间轴转为秒
+    assert Enum.map(ep1.sentences, & &1["english"]) == [
+             "Hello English learners and welcome to EnglishPod.",
+             "My name is Marco.",
+             "a sentence split across two lines"
+           ]
+
+    assert Enum.at(ep1.sentences, 1)["time"] == 6.84
+
+    # md：核心对话与两级词汇
+    assert Enum.map(ep1.dialogue, & &1["speaker"]) == ["A", "B", "A"]
+    assert Enum.at(ep1.dialogue, 0)["line"] =~ "Good evening"
+
+    key_terms = ep1.vocab |> Enum.filter(&(&1["level"] == "key")) |> Enum.map(& &1["term"])
+    assert key_terms == ["still working on", "complimentary", "grab"]
+
+    grab = Enum.find(ep1.vocab, &(&1["term"] == "grab"))
+    assert grab["pos"] == "Verb"
+    assert grab["definition"] == "get quickly"
+
+    assert Enum.map(Enum.filter(ep1.vocab, &(&1["level"] == "supplementary")), & &1["term"]) ==
+             ["fast food"]
+
+    # 无对话段落的期数：dialogue 为空数组而不是解析错误
+    assert ep2.dialogue == []
+    assert [%{"term" => "call in sick"}] = ep2.vocab
+
+    run = Repo.one!(ImportRun)
+    assert run.dataset == "englishpod"
+    assert run.status == "success"
+    assert run.records_count == 2
+  end
+
+  test "englishpod import is idempotent (upsert by book and filename)" do
+    Mix.Tasks.EduBase.Import.run(["englishpod"])
+    Mix.Task.reenable("edu_base.import")
+    Mix.Tasks.EduBase.Import.run(["englishpod"])
+
+    alias EduBase.Courses
+
+    assert Courses.list_lessons(Courses.get_book_by_key(Courses.englishpod_key()).id)
+           |> length() == 2
+  end
+
   test "verify reports counts and samples" do
     Mix.Tasks.EduBase.Import.run(["chinese_chars"])
     Mix.Task.reenable("edu_base.import")

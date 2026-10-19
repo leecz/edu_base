@@ -34,11 +34,15 @@ defmodule EduBase.Cognitive.Scheduler do
         {reps, interval, memory.lapses}
       end
 
+    consecutive_failures =
+      if rating == 1, do: Map.get(memory, :consecutive_failures, 0) + 1, else: 0
+
     %{
       reps: new_reps,
       interval_days: new_interval,
       ease_factor: Float.round(new_ef, 2),
       lapses: new_lapses,
+      consecutive_failures: consecutive_failures,
       last_reviewed_at: now,
       next_review_at: DateTime.add(now, new_interval * 86400, :second),
       retrievability: retrievability(memory, now),

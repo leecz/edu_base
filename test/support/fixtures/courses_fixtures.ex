@@ -34,7 +34,10 @@ defmodule EduBase.CoursesFixtures do
           %{"time" => 0.5, "english" => "Excuse me!", "chinese" => "打扰一下！"},
           %{"time" => 2.0, "english" => "Yes?", "chinese" => "什么事？"}
         ]),
-      position: Map.get(attrs, :position, 1)
+      position: Map.get(attrs, :position, 1),
+      category: Map.get(attrs, :category),
+      dialogue: Map.get(attrs, :dialogue, []),
+      vocab: Map.get(attrs, :vocab, [])
     })
     |> Repo.insert!()
   end

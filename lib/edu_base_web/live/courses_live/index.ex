@@ -15,7 +15,7 @@ defmodule EduBaseWeb.CoursesLive.Index do
     {:noreply,
      socket
      |> assign(:page_title, "新概念英语")
-     |> assign(:books, Courses.list_books())}
+     |> assign(:books, Courses.list_books(except_key: Courses.englishpod_key()))}
   end
 
   @impl true

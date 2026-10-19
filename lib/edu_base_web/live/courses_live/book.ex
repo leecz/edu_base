@@ -223,52 +223,12 @@ defmodule EduBaseWeb.CoursesLive.Book do
               </div>
             </div>
 
-            <div
-              id={"lesson-player-#{@lesson.id}"}
-              phx-hook=".LessonPlayer"
-              phx-update="ignore"
-              data-sentences={Jason.encode!(@lesson.sentences)}
-              class="mt-6"
+            <.sentence_player
+              id={@lesson.id}
+              sentences={@lesson.sentences}
+              audio_url={@lesson.audio_url}
+              show_translation
             >
-              <div class="sticky top-16 z-30 rounded-2xl border border-base-300 bg-base-100/95 p-4 shadow-md backdrop-blur">
-                <audio
-                  id="lesson-audio"
-                  controls
-                  preload="none"
-                  src={@lesson.audio_url}
-                  class="w-full"
-                ></audio>
-                <div class="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    id="toggle-translation"
-                    data-toggle-cn
-                    class="btn btn-outline btn-sm"
-                  >
-                    隐藏译文
-                  </button>
-                  <button
-                    type="button"
-                    id="toggle-loop"
-                    data-toggle-loop
-                    class="btn btn-outline btn-sm"
-                  >
-                    单句循环
-                  </button>
-                  <button
-                    type="button"
-                    id="toggle-speed"
-                    data-speed
-                    class="btn btn-outline btn-sm w-16"
-                  >
-                    1x
-                  </button>
-                  <p class="ml-auto hidden text-xs text-base-content/45 sm:block">
-                    点击任意句子单句点读
-                  </p>
-                </div>
-              </div>
-
               <ol id="sentence-list" class="mt-5 space-y-1.5">
                 <li
                   :for={{sentence, index} <- Enum.with_index(@lesson.sentences)}
@@ -289,99 +249,7 @@ defmodule EduBaseWeb.CoursesLive.Book do
                   </div>
                 </li>
               </ol>
-            </div>
-
-            <script :type={Phoenix.LiveView.ColocatedHook} name=".LessonPlayer">
-              export default {
-                mounted() {
-                  this.audio = this.el.querySelector("audio")
-                  this.sentences = JSON.parse(this.el.dataset.sentences || "[]")
-                  this.items = [...this.el.querySelectorAll("[data-idx]")]
-                  this.stopAt = null
-                  this.segment = null
-                  this.current = -1
-                  this.seeking = false
-                  this.loop = false
-                  this.speeds = [1, 0.75, 0.5, 1.25]
-                  this.speedIndex = 0
-
-                  this.items.forEach((item) => {
-                    item.addEventListener("click", () => this.playSegment(Number(item.dataset.idx)))
-                  })
-
-                  this.audio.addEventListener("timeupdate", () => this.onTimeUpdate())
-                  this.audio.addEventListener("seeked", () => { this.seeking = false })
-
-                  const cnToggle = this.el.querySelector("[data-toggle-cn]")
-                  cnToggle.addEventListener("click", () => {
-                    const hidden = this.el.classList.toggle("hide-cn")
-                    cnToggle.textContent = hidden ? "显示译文" : "隐藏译文"
-                    this.el.querySelectorAll(".cn-line").forEach((el) => el.classList.toggle("hidden", hidden))
-                  })
-
-                  const loopBtn = this.el.querySelector("[data-toggle-loop]")
-                  loopBtn.addEventListener("click", () => {
-                    this.loop = !this.loop
-                    loopBtn.classList.toggle("btn-primary", this.loop)
-                    loopBtn.classList.toggle("btn-outline", !this.loop)
-                  })
-
-                  const speedBtn = this.el.querySelector("[data-speed]")
-                  speedBtn.addEventListener("click", () => {
-                    this.speedIndex = (this.speedIndex + 1) % this.speeds.length
-                    const rate = this.speeds[this.speedIndex]
-                    this.audio.playbackRate = rate
-                    speedBtn.textContent = `${rate}x`
-                  })
-                },
-                playSegment(index) {
-                  const sentence = this.sentences[index]
-                  if (!sentence) return
-                  const next = this.sentences[index + 1]
-                  this.segment = index
-                  this.stopAt = next ? next.time : null
-                  // seek 期间的 timeupdate 仍按旧时间计算，先锁定高亮到目标句
-                  this.seeking = true
-                  this.audio.currentTime = sentence.time
-                  this.setActive(index)
-                  this.audio.play()
-                },
-                onTimeUpdate() {
-                  const t = this.audio.currentTime
-                  if (this.stopAt !== null && t >= this.stopAt - 0.05) {
-                    if (this.loop && this.segment !== null) {
-                      this.seeking = true
-                      this.audio.currentTime = this.sentences[this.segment].time
-                    } else {
-                      this.audio.pause()
-                      this.stopAt = null
-                      this.segment = null
-                    }
-                  }
-                  if (this.seeking) return
-                  let index = -1
-                  for (let i = this.sentences.length - 1; i >= 0; i--) {
-                    if (t >= this.sentences[i].time) { index = i; break }
-                  }
-                  this.setActive(index)
-                },
-                setActive(index) {
-                  if (index === this.current) return
-                  this.current = index
-                  this.items.forEach((item, i) => {
-                    const active = i === index
-                    item.classList.toggle("bg-primary/10", active)
-                    const chip = item.querySelector(".sentence-no")
-                    chip.classList.toggle("bg-primary", active)
-                    chip.classList.toggle("text-white", active)
-                    chip.classList.toggle("bg-base-200", !active)
-                    chip.classList.toggle("text-base-content/50", !active)
-                  })
-                  const item = this.items[index]
-                  if (item) item.scrollIntoView({ block: "nearest", behavior: "smooth" })
-                }
-              }
-            </script>
+            </.sentence_player>
           </section>
 
           <section :if={@lesson == nil} class="min-w-0">

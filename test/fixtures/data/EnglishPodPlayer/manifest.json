@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "number": "0001",
+    "title": "Elementary - Difficult Customer",
+    "mp3": "mp3/1. Elementary - Difficult Customer.mp3",
+    "srt": "srt/englishpod_0001.srt",
+    "txt": "txt/englishpod_0001.txt",
+    "pdf": "pdf/englishpod_0001.pdf",
+    "md": "md/englishpod_0001.md"
+  },
+  {
+    "id": 2,
+    "number": "0002",
+    "title": "The Office - Calling In Sick",
+    "mp3": "mp3/2. The Office - Calling In Sick.mp3",
+    "srt": "srt/englishpod_0002.srt",
+    "txt": "txt/englishpod_0002.txt",
+    "pdf": "pdf/englishpod_0002.pdf",
+    "md": "md/englishpod_0002.md"
+  }
+]

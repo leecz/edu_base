@@ -17,6 +17,11 @@ defmodule EduBase.Courses.Lesson do
     field :sentences, EduBase.Courses.Sentences, default: []
     field :position, :integer, default: 0
 
+    # 播客课程（EnglishPod）：分类、核心对话与词汇表
+    field :category, :string
+    field :dialogue, {:array, :map}, default: []
+    field :vocab, {:array, :map}, default: []
+
     field :sentence_count, :integer, virtual: true
 
     belongs_to :book, EduBase.Courses.Book
@@ -45,7 +50,17 @@ defmodule EduBase.Courses.Lesson do
 
   def changeset(lesson, attrs) do
     lesson
-    |> cast(attrs, [:book_id, :title, :filename, :audio_url, :sentences, :position])
+    |> cast(attrs, [
+      :book_id,
+      :title,
+      :filename,
+      :audio_url,
+      :sentences,
+      :position,
+      :category,
+      :dialogue,
+      :vocab
+    ])
     |> validate_required([:book_id, :title, :filename])
     |> unique_constraint([:book_id, :filename])
   end

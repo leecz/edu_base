@@ -146,7 +146,7 @@ defmodule EduBase.CognitiveTest do
       item = learn_due(user, "chinese_word", "学习", %{"word" => "学习"})
       memory = Cognitive.get_memory(user, item)
 
-      {:ok, updated} = Cognitive.record_review(memory, 4)
+      {:ok, updated, _gaps} = Cognitive.record_review(memory, 4)
 
       assert updated.reps == 1
       assert DateTime.compare(updated.next_review_at, DateTime.utc_now()) == :gt

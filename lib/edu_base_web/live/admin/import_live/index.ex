@@ -34,7 +34,7 @@ defmodule EduBaseWeb.Admin.ImportLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <div>
       <.header>
         数据导入
         <:subtitle>
@@ -82,7 +82,7 @@ defmodule EduBaseWeb.Admin.ImportLive.Index do
           </tbody>
         </table>
       </div>
-    </Layouts.app>
+    </div>
     """
   end
 end

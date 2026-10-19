@@ -68,28 +68,43 @@ defmodule EduBaseWeb.CoursesLive.Dictation do
       {%Study.Session{} = session, %EduBase.Learning.Item{} = item} ->
         user = socket.assigns.current_scope.user
 
-        Study.record_attempt(
-          session,
-          user,
-          item,
-          %{
-            user_input: params["user_input"],
-            evaluation_detail: %{"index" => params["index"], "english" => params["english"]}
-          },
-          %{
-            mistakes: params["mistakes"] || 0,
-            hints: params["hints"] || 0,
-            skipped: params["skipped"] || false,
-            duration_ms: params["duration_ms"],
-            word_count: params["word_count"]
-          }
-        )
+        {:ok, attempt} =
+          Study.record_attempt(
+            session,
+            user,
+            item,
+            %{
+              user_input: params["user_input"],
+              evaluation_detail: %{"index" => params["index"], "english" => params["english"]}
+            },
+            %{
+              mistakes: params["mistakes"] || 0,
+              hints: params["hints"] || 0,
+              skipped: params["skipped"] || false,
+              duration_ms: params["duration_ms"],
+              word_count: params["word_count"]
+            }
+          )
+
+        socket =
+          if attempt.rating == 1 do
+            case EduBase.Cognitive.gap_rescue(user, item) do
+              [] ->
+                socket
+
+              gaps ->
+                names = Enum.map_join(gaps, "、", & &1.node.name)
+                put_flash(socket, :info, "检测到先修知识薄弱：#{names}，已加入今日复习")
+            end
+          else
+            socket
+          end
+
+        {:noreply, socket}
 
       _ ->
-        :ok
+        {:noreply, socket}
     end
-
-    {:noreply, socket}
   end
 
   def handle_event("finish", _params, socket) do

@@ -69,6 +69,7 @@ defmodule EduBase.Study do
     |> case do
       {:ok, attempt} ->
         bump_completed_count(session)
+        EduBase.Knowledge.refresh_masteries_for_item(user, item.type, item.ref_key)
         {:ok, attempt}
 
       error ->

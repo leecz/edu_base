@@ -4,7 +4,14 @@ defmodule EduBaseWeb.LearningItems do
   供复习页（ReviewLive）与学习项列表页（LearningLive）共用。
   """
 
-  @type_order ["chinese_char", "chinese_word", "english_word", "poem", "nce_lesson"]
+  @type_order [
+    "chinese_char",
+    "chinese_word",
+    "english_word",
+    "poem",
+    "nce_lesson",
+    "englishpod_episode"
+  ]
 
   @doc "固定的类型分组顺序。"
   def type_order, do: @type_order
@@ -14,6 +21,7 @@ defmodule EduBaseWeb.LearningItems do
   def type_label("chinese_word"), do: "词语"
   def type_label("poem"), do: "诗词"
   def type_label("nce_lesson"), do: "课文"
+  def type_label("englishpod_episode"), do: "播客"
   def type_label(type), do: type
 
   def type_badge_class("english_word"), do: "badge-primary"
@@ -21,6 +29,7 @@ defmodule EduBaseWeb.LearningItems do
   def type_badge_class("chinese_word"), do: "badge-secondary badge-outline"
   def type_badge_class("poem"), do: "badge-accent"
   def type_badge_class("nce_lesson"), do: "badge-info"
+  def type_badge_class("englishpod_episode"), do: "badge-secondary"
   def type_badge_class(_), do: "badge-ghost"
 
   @doc "到期时间的展示文案：今天到期 / 已逾期 N 天 / 明天 / N 天后。"
@@ -46,6 +55,7 @@ defmodule EduBaseWeb.LearningItems do
   def item_title(%{type: "chinese_word", content_payload: p}), do: p["word"]
   def item_title(%{type: "poem", content_payload: p}), do: p["title"]
   def item_title(%{type: "nce_lesson", content_payload: p}), do: p["title"]
+  def item_title(%{type: "englishpod_episode", content_payload: p}), do: p["title"]
   def item_title(%{ref_key: ref_key}), do: ref_key
 
   @doc "学习项的副标题（拼音、作者、所属书等）。"
@@ -61,6 +71,7 @@ defmodule EduBaseWeb.LearningItems do
   end
 
   def item_subtitle(%{type: "nce_lesson", content_payload: p}), do: p["book"]
+  def item_subtitle(%{type: "englishpod_episode", content_payload: p}), do: p["book"]
   def item_subtitle(_), do: nil
 
   @doc "跳回来源页面的路径，无法构造时返回 nil。"
@@ -77,6 +88,9 @@ defmodule EduBaseWeb.LearningItems do
   def item_path(%{type: "nce_lesson", ref_key: ref_key, content_payload: p}) do
     if p["book_id"], do: "/courses/#{p["book_id"]}/lessons/#{ref_key}", else: "/courses"
   end
+
+  def item_path(%{type: "englishpod_episode", ref_key: ref_key}),
+    do: "/englishpod/episodes/#{ref_key}"
 
   def item_path(_), do: nil
 end

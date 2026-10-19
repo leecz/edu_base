@@ -100,13 +100,167 @@ defmodule EduBase.Cognitive do
 
   ## 复习记录
 
-  @doc "按评级（1 遗忘 ~ 4 轻松）推进记忆调度并保存。"
+  @doc """
+  按评级（1 遗忘 ~ 4 轻松）推进记忆调度并保存，同时刷新关联知识点掌握度。
+
+  返回 `{:ok, memory, gaps}`；连续「遗忘」触发断层回溯时，
+  `gaps` 为非空列表（`%{node, cards}`），先修卡片已自动加入学习并立即到期。
+  """
   def record_review(%ItemMemory{} = memory, rating, now \\ DateTime.utc_now())
       when rating in 1..4 do
     attrs = Scheduler.next(memory, rating, now)
 
-    memory
-    |> ItemMemory.changeset(attrs)
-    |> Repo.update()
+    case memory |> ItemMemory.changeset(attrs) |> Repo.update() do
+      {:ok, updated} ->
+        refresh_item_masteries(updated)
+
+        gaps =
+          if rating == 1 do
+            case Repo.get(Item, updated.learning_item_id) do
+              %Item{} = item -> gap_rescue(%User{id: updated.user_id}, item)
+              _ -> []
+            end
+          else
+            []
+          end
+
+        {:ok, updated, gaps}
+
+      error ->
+        error
+    end
   end
+
+  defp refresh_item_masteries(%ItemMemory{} = memory) do
+    with %Item{} = item <- Repo.get(Item, memory.learning_item_id),
+         %User{} = user <- Repo.get(User, memory.user_id) do
+      EduBase.Knowledge.refresh_masteries_for_item(user, item.type, item.ref_key)
+    end
+
+    :ok
+  end
+
+  ## 断层救砖
+
+  @doc """
+  对连续失败的学习项做先修回溯（`EduBase.Knowledge.detect_gaps/2`），
+  并把先修知识点挂载的学习项自动加入学习、立即到期。
+  返回 `[%{%Node{} => node, cards: [%{item, memory, gap: true}]}]`。
+  """
+  def gap_rescue(%User{} = user, %Item{} = item) do
+    user
+    |> EduBase.Knowledge.detect_gaps(item)
+    |> Enum.map(fn %{node: node, links: links} = gap ->
+      cards =
+        links
+        |> Enum.filter(&(&1.role == "primary"))
+        |> Enum.take(2)
+        |> Enum.map(fn link ->
+          {:ok, card_item, memory} = learn_item_now(user, link.item_type, link.item_ref_key)
+          %{item: card_item, memory: memory, gap: true}
+        end)
+
+      %{node: node, score: gap.score, cards: cards}
+    end)
+  end
+
+  @doc """
+  把某个学习项立即加入学习并排入今日复习（断层救砖用）。
+  已加入的项只把到期时间拨到现在；未注册的项尽力补全展示摘要。
+  返回 `{:ok, item, memory}`。
+  """
+  def learn_item_now(%User{} = user, type, ref_key) do
+    item =
+      case EduBase.Study.get_item(type, ref_key) do
+        nil ->
+          {:ok, item} = EduBase.Study.upsert_item(type, ref_key, resolve_payload(type, ref_key))
+          item
+
+        existing ->
+          existing
+      end
+
+    now = DateTime.utc_now()
+
+    memory =
+      case get_memory(user, item) do
+        nil ->
+          %ItemMemory{}
+          |> ItemMemory.changeset(%{
+            user_id: user.id,
+            learning_item_id: item.id,
+            next_review_at: now
+          })
+          |> Repo.insert!()
+
+        existing ->
+          existing
+          |> ItemMemory.changeset(%{next_review_at: now})
+          |> Repo.update!()
+      end
+
+    {:ok, item, memory}
+  end
+
+  # 救砖卡片的展示摘要，尽力从各数据源补全（失败则降级为 ref_key）
+  defp resolve_payload("nce_lesson", ref_key) do
+    with {id, ""} <- Integer.parse(ref_key),
+         %EduBase.Courses.Lesson{} = lesson <- Repo.get(EduBase.Courses.Lesson, id),
+         %EduBase.Courses.Book{} = book <- Repo.get(EduBase.Courses.Book, lesson.book_id) do
+      %{"title" => lesson.title, "book" => book.title, "book_id" => book.id}
+    else
+      _ -> nil
+    end
+  end
+
+  defp resolve_payload("englishpod_episode", ref_key) do
+    with {id, ""} <- Integer.parse(ref_key),
+         %EduBase.Courses.Lesson{} = lesson <- Repo.get(EduBase.Courses.Lesson, id),
+         %EduBase.Courses.Book{} = book <- Repo.get(EduBase.Courses.Book, lesson.book_id) do
+      %{"title" => lesson.title, "book" => book.title}
+    else
+      _ -> nil
+    end
+  end
+
+  defp resolve_payload("poem", digest) do
+    case Repo.get_by(EduBase.Poetry.Poem, digest: digest) do
+      nil ->
+        nil
+
+      poem ->
+        %{
+          "title" => poem.title,
+          "author" => poem.author,
+          "collection" => poem.collection,
+          "content" => poem.content
+        }
+    end
+  end
+
+  defp resolve_payload("chinese_char", ref_key) do
+    case EduBase.Dictionary.Chinese.lookup_character(ref_key) do
+      nil -> nil
+      char -> %{"char" => char.char, "pinyin" => char.pinyin, "definition" => char.definition}
+    end
+  end
+
+  defp resolve_payload("chinese_word", ref_key) do
+    case EduBase.Dictionary.Chinese.lookup_word(ref_key) do
+      nil -> nil
+      word -> %{"word" => word.word, "pinyin" => word.pinyin, "definition" => word.definition}
+    end
+  end
+
+  defp resolve_payload("english_word", ref_key) do
+    case EduBase.Dictionary.English.lookup_word(ref_key) do
+      nil ->
+        nil
+
+      word ->
+        %{"word" => word.word, "phonetic" => word.phonetic, "translation" => word.translation}
+    end
+  end
+
+  defp resolve_payload(_type, _ref_key), do: nil
 end

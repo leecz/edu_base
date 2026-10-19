@@ -37,13 +37,34 @@ defmodule EduBaseWeb.ReviewLive do
 
   def handle_event("rate", %{"rating" => rating}, socket) do
     [%{memory: memory} | rest] = socket.assigns.queue
-    {:ok, _} = Cognitive.record_review(memory, String.to_integer(rating))
+    {:ok, _memory, gaps} = Cognitive.record_review(memory, String.to_integer(rating))
 
-    {:noreply,
-     socket
-     |> assign(:queue, rest)
-     |> assign(:reviewed, socket.assigns.reviewed + 1)
-     |> assign(:flipped, false)}
+    socket =
+      socket
+      |> assign(:queue, rest)
+      |> assign(:reviewed, socket.assigns.reviewed + 1)
+      |> assign(:flipped, false)
+
+    # 断层救砖：先修卡片插入队列最前，并提示原因
+    case gaps do
+      [] ->
+        {:noreply, socket}
+
+      gaps ->
+        existing_ids = MapSet.new(Enum.map(rest, & &1.item.id))
+
+        new_cards =
+          gaps
+          |> Enum.flat_map(& &1.cards)
+          |> Enum.reject(&MapSet.member?(existing_ids, &1.item.id))
+
+        names = Enum.map_join(gaps, "、", & &1.node.name)
+
+        {:noreply,
+         socket
+         |> assign(:queue, new_cards ++ rest)
+         |> put_flash(:info, "检测到先修知识薄弱：#{names}，已插入巩固卡片")}
+    end
   end
 
   @impl true
@@ -74,7 +95,7 @@ defmodule EduBaseWeb.ReviewLive do
                 在词典、诗词或课文页点击「加入学习」，内容会进入复习队列
               </p>
             </div>
-          <% [%{item: item, memory: memory} | _] -> %>
+          <% [%{item: item, memory: memory} = current | _] -> %>
             <div
               id={"review-card-#{item.id}"}
               class="mt-8 rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm"
@@ -82,6 +103,9 @@ defmodule EduBaseWeb.ReviewLive do
               <div class="flex items-center gap-2">
                 <span class={["badge badge-sm", type_badge_class(item.type)]}>
                   {type_label(item.type)}
+                </span>
+                <span :if={Map.get(current, :gap)} class="badge badge-sm badge-warning">
+                  先修巩固
                 </span>
                 <span class="ml-auto text-xs text-base-content/50">
                   {due_label(memory.next_review_at)}
@@ -198,6 +222,16 @@ defmodule EduBaseWeb.ReviewLive do
     """
   end
 
+  defp card_front(%{item: %{type: "englishpod_episode", content_payload: p}} = assigns) do
+    assigns = assign(assigns, :p, p)
+
+    ~H"""
+    <p class="text-2xl font-semibold">{@p["title"]}</p>
+    <p class="mt-2 text-sm text-base-content/60">{@p["book"]}</p>
+    <p class="mt-6 text-sm text-base-content/45">回想这一期的核心表达与词汇</p>
+    """
+  end
+
   defp card_front(assigns) do
     ~H"""
     <p class="text-2xl">{@item.ref_key}</p>
@@ -265,6 +299,21 @@ defmodule EduBaseWeb.ReviewLive do
     >
       {@p["content"]}
     </p>
+    """
+  end
+
+  defp card_back(%{item: %{type: "englishpod_episode", content_payload: p} = item} = assigns) do
+    assigns = assigns |> assign(:p, p) |> assign(:item, item)
+
+    ~H"""
+    <p class="text-2xl font-semibold">{@p["title"]}</p>
+    <p class="mt-2 text-sm text-base-content/60">{@p["book"]}</p>
+    <.link
+      navigate={~p"/englishpod/episodes/#{@item.ref_key}"}
+      class="link link-primary mt-4 inline-block text-sm"
+    >
+      打开这一期复习 →
+    </.link>
     """
   end
 

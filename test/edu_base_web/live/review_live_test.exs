@@ -110,6 +110,67 @@ defmodule EduBaseWeb.ReviewLiveTest do
     end
   end
 
+  describe "断层救砖（先修卡片插入复习队列）" do
+    setup :register_and_log_in_user
+
+    test "连续两次遗忘后，先修卡片插入队列并提示", %{conn: conn, user: user} do
+      import EduBase.KnowledgeFixtures
+
+      past = node_fixture(%{code: "PAST", name: "一般过去时"})
+      perfect = node_fixture(%{code: "PERFECT", name: "现在完成时"})
+      {:ok, _} = EduBase.Knowledge.upsert_edge(past, perfect, "prerequisite_of")
+      link_fixture(perfect, "chinese_word", "完成")
+      link_fixture(past, "chinese_word", "过去")
+
+      # 学习项「完成」到期进入复习队列
+      item = learn_due(user, "chinese_word", "完成", %{"word" => "完成"})
+
+      # 第一次遗忘：不触发
+      {:ok, lv, _html} = live(conn, ~p"/review")
+      lv |> element("#flip-card") |> render_click()
+      lv |> element("#rate-1") |> render_click()
+      assert has_element?(lv, "#review-empty")
+      refute has_element?(lv, "#review-card-#{item.id} .badge-warning", "先修巩固")
+
+      # 把该项拨回到期，再来一次复习
+      user
+      |> Cognitive.get_memory(item)
+      |> ItemMemory.changeset(%{
+        next_review_at: DateTime.add(DateTime.utc_now(), -60, :second)
+      })
+      |> Repo.update!()
+
+      # 第二次遗忘：先修卡片插入队列最前
+      {:ok, lv, _html} = live(conn, ~p"/review")
+      lv |> element("#flip-card") |> render_click()
+      lv |> element("#rate-1") |> render_click()
+
+      assert render(lv) =~ "检测到先修知识薄弱：一般过去时"
+
+      prereq_item = Study.get_item("chinese_word", "过去")
+      assert has_element?(lv, "#review-card-#{prereq_item.id} .badge-warning", "先修巩固")
+    end
+
+    test "仪表盘展示断层预警", %{conn: conn, user: user} do
+      import EduBase.KnowledgeFixtures
+
+      past = node_fixture(%{code: "PAST", name: "一般过去时"})
+      perfect = node_fixture(%{code: "PERFECT", name: "现在完成时"})
+      {:ok, _} = EduBase.Knowledge.upsert_edge(past, perfect, "prerequisite_of")
+      link_fixture(perfect, "chinese_word", "完成")
+      link_fixture(past, "chinese_word", "过去")
+
+      item = learn_due(user, "chinese_word", "完成", %{"word" => "完成"})
+
+      {:ok, _m, []} = user |> Cognitive.get_memory(item) |> Cognitive.record_review(1)
+      {:ok, _m, _gaps} = user |> Cognitive.get_memory(item) |> Cognitive.record_review(1)
+
+      {:ok, lv, _html} = live(conn, ~p"/dashboard")
+      assert has_element?(lv, "#gap-alerts")
+      assert has_element?(lv, "#gap-#{past.id}", "一般过去时")
+    end
+  end
+
   describe "默写完成同步课文记忆" do
     setup :register_and_log_in_user
 

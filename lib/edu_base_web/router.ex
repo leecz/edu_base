@@ -44,6 +44,7 @@ defmodule EduBaseWeb.Router do
       live "/users/settings", UserLive.Settings, :edit
       live "/review", ReviewLive, :index
       live "/learning", LearningLive.Index, :index
+      live "/dashboard", DashboardLive, :index
       live "/study/sessions", StudyLive.Sessions, :index
       live "/study/sessions/:id", StudyLive.Session, :show
     end
@@ -57,7 +58,10 @@ defmodule EduBaseWeb.Router do
     pipe_through [:browser, :require_authenticated_user, :require_admin]
 
     live_session :require_admin,
+      layout: {EduBaseWeb.Admin.Layouts, :app},
       on_mount: [{EduBaseWeb.UserAuth, :require_admin}] do
+      live "/knowledge", KnowledgeLive.Index, :index
+      live "/knowledge/:id", KnowledgeLive.Show, :show
       live "/users", UserLive.Index, :index
       live "/imports", ImportLive.Index, :index
     end
@@ -80,10 +84,15 @@ defmodule EduBaseWeb.Router do
       live "/courses/:book_id", CoursesLive.Book, :show
       live "/courses/:book_id/lessons/:id", CoursesLive.Book, :lesson
       live "/courses/:book_id/lessons/:id/dictation", CoursesLive.Dictation, :show
+      live "/englishpod", EnglishpodLive.Show, :index
+      live "/englishpod/episodes/:id", EnglishpodLive.Show, :show
       live "/users/log-in", UserLive.Login, :new
     end
 
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+
+    # EnglishPod 音频流（从 DATA_DIR 读文件，支持 Range）
+    get "/englishpod-audio/:filename", EnglishpodAudioController, :show
   end
 end

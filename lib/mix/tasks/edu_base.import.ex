@@ -25,6 +25,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import poems        # 诗词：data/chinese-poetry-md（chinese-poetry-md 项目，每首一个 md）
       mix edu_base.import english_words # 英汉词典：data/ecdict/ecdict.csv（ECDICT 项目 CSV）
       mix edu_base.import nce          # 新概念英语：data/nce/data.json 中的分册（课文音频/字幕在线拉取）
+      mix edu_base.import englishpod   # EnglishPod 365：data/EnglishPodPlayer（manifest + srt + md）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -45,7 +46,7 @@ defmodule Mix.Tasks.EduBase.Import do
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod)
 
   # 新概念英语分册（跳过 data.json 中带 "(85)" 的复刻版）
   @nce_book_titles %{
@@ -127,6 +128,7 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("poems"), do: import_poems()
   defp do_import("english_words"), do: import_english_words(ecdict_path("ecdict.csv"))
   defp do_import("nce"), do: import_nce()
+  defp do_import("englishpod"), do: import_englishpod()
 
   ## 新概念英语（nce 在线点读项目）
 
@@ -281,6 +283,214 @@ defmodule Mix.Tasks.EduBase.Import do
       end
     end)
     |> Enum.sort_by(& &1["time"])
+  end
+
+  ## EnglishPod 365（EnglishPodPlayer 项目）
+
+  # data/EnglishPodPlayer/manifest.json 列出 365 期节目；每期的 SRT 字幕（含时间轴）
+  # 导入为 sentences，md（PDF 讲解转换）解析出核心对话与词汇表。
+  # mp3 较大不入库：文件存在时 audio_url 指向内置流式路由，缺失则页面用浏览器 TTS。
+  defp import_englishpod do
+    dir = Path.join(data_dir(), "EnglishPodPlayer")
+    path = Path.join(dir, "manifest.json")
+
+    with {:ok, hash} <- check_file(path),
+         {:ok, manifest} when is_list(manifest) <- Jason.decode(File.read!(path)) do
+      now = now()
+
+      {1, [%{id: book_id}]} =
+        Repo.insert_all(
+          Book,
+          [
+            %{
+              key: EduBase.Courses.englishpod_key(),
+              title: "EnglishPod 365",
+              subtitle: "365 期情景英语播客 · 字幕点读 · 核心词汇",
+              level: nil,
+              cover_url: nil,
+              position: 0,
+              inserted_at: now,
+              updated_at: now
+            }
+          ],
+          on_conflict:
+            {:replace, [:title, :subtitle, :level, :cover_url, :position, :updated_at]},
+          conflict_target: :key,
+          returning: [:id]
+        )
+
+      rows =
+        manifest
+        |> Enum.sort_by(& &1["id"])
+        |> Enum.flat_map(fn entry ->
+          case englishpod_row(dir, entry, book_id, now) do
+            nil -> []
+            row -> [row]
+          end
+        end)
+
+      {n, _} =
+        Repo.insert_all(Lesson, rows,
+          on_conflict:
+            {:replace,
+             [
+               :title,
+               :audio_url,
+               :sentences,
+               :position,
+               :category,
+               :dialogue,
+               :vocab,
+               :updated_at
+             ]},
+          conflict_target: [:book_id, :filename],
+          timeout: 120_000
+        )
+
+      Mix.shell().info("[englishpod] #{n} 期节目")
+      {:ok, n, hash}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, "目录文件格式不符：#{path}"}
+    end
+  end
+
+  defp englishpod_row(dir, entry, book_id, now) do
+    number = entry["number"]
+    filename = "englishpod_#{number}"
+    srt_path = Path.join([dir, "srt", "#{filename}.srt"])
+    md_path = Path.join([dir, "md", "#{filename}.md"])
+
+    if File.exists?(srt_path) and File.exists?(md_path) do
+      {category, title} = englishpod_title(entry["title"] || filename)
+      {dialogue, vocab} = parse_englishpod_md(File.read!(md_path))
+
+      %{
+        book_id: book_id,
+        title: title,
+        filename: filename,
+        audio_url: englishpod_audio_url(dir, entry["mp3"]),
+        sentences: parse_englishpod_srt(File.read!(srt_path)),
+        position: entry["id"] || 0,
+        category: category,
+        dialogue: dialogue,
+        vocab: vocab,
+        inserted_at: now,
+        updated_at: now
+      }
+    else
+      Mix.shell().error("[englishpod] 跳过 #{filename}：srt 或 md 文件缺失")
+      nil
+    end
+  end
+
+  # mp3 在 DATA_DIR 里就返回流式路由 URL（由 EnglishpodAudioController 服务）；
+  # 没有音频的期数留 nil，页面回退到浏览器语音合成
+  defp englishpod_audio_url(dir, mp3) when is_binary(mp3) do
+    basename = Path.basename(mp3)
+
+    if File.exists?(Path.join(dir, mp3)) do
+      "/englishpod-audio/" <> URI.encode(basename)
+    end
+  end
+
+  defp englishpod_audio_url(_dir, _mp3), do: nil
+
+  # "Elementary - Difficult Customer" → {"Elementary", "Difficult Customer"}
+  defp englishpod_title(full_title) do
+    case String.split(full_title, " - ", parts: 2) do
+      [category, title] when title != "" -> {category, title}
+      _ -> {nil, full_title}
+    end
+  end
+
+  # SRT 字幕块：序号 + `HH:MM:SS,mmm --> HH:MM:SS,mmm` + 一到多行文本
+  defp parse_englishpod_srt(text) do
+    text
+    |> String.replace("\r\n", "\n")
+    |> String.split(~r/\n{2,}/)
+    |> Enum.flat_map(fn block ->
+      case String.split(String.trim(block), "\n") do
+        [_seq, timing | text_lines] ->
+          case Regex.run(~r/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->/, timing) do
+            [_, h, m, s, ms] ->
+              english = text_lines |> Enum.map_join(" ", &String.trim/1) |> String.trim()
+
+              if english == "" do
+                []
+              else
+                seconds =
+                  String.to_integer(h) * 3600 + String.to_integer(m) * 60 +
+                    String.to_integer(s) + String.to_integer(ms) / 1000
+
+                [%{"time" => Float.round(seconds, 3), "english" => english, "chinese" => ""}]
+              end
+
+            _ ->
+              []
+          end
+
+        _ ->
+          []
+      end
+    end)
+    |> Enum.sort_by(& &1["time"])
+  end
+
+  # md 结构：`# 标题`、对话行（`**A:** ...`）、`## Key Vocabulary`、
+  # `## Supplementary Vocabulary`（`- **term** *pos* — definition`）。
+  # 返回 {对话, 词汇}；部分期数缺词汇段落，容忍缺失。
+  defp parse_englishpod_md(text) do
+    lines = String.split(text, "\n")
+
+    dialogue =
+      lines
+      |> Enum.take_while(&(&1 != "## Key Vocabulary"))
+      |> Enum.flat_map(fn line ->
+        case Regex.run(~r/^\*\*(.+?):\*\*\s*(.+)$/, line) do
+          [_, speaker, text] -> [%{"speaker" => speaker, "line" => String.trim(text)}]
+          _ -> []
+        end
+      end)
+
+    vocab =
+      parse_vocab_section(lines, "Key Vocabulary", "key") ++
+        parse_vocab_section(lines, "Supplementary Vocabulary", "supplementary")
+
+    {dialogue, vocab}
+  end
+
+  defp parse_vocab_section(lines, heading, level) do
+    case Enum.drop_while(lines, &(&1 != "## " <> heading)) do
+      [] ->
+        []
+
+      [_heading | rest] ->
+        rest
+        |> Enum.take_while(&(not String.starts_with?(&1, "## ")))
+        |> Enum.flat_map(fn line ->
+          case Regex.run(~r/^-\s+\*\*(.+?)\*\*\s*(?:\*(.+?)\*)?\s*(?:[—–-]\s*(.*))?$/u, line) do
+            [_, term] ->
+              [%{"term" => term, "pos" => nil, "definition" => nil, "level" => level}]
+
+            [_, term, pos] ->
+              [%{"term" => term, "pos" => pos, "definition" => nil, "level" => level}]
+
+            [_, term, pos, definition] ->
+              [
+                %{
+                  "term" => term,
+                  "pos" => nilify(pos),
+                  "definition" => nilify(definition),
+                  "level" => level
+                }
+              ]
+
+            _ ->
+              []
+          end
+        end)
+    end
   end
 
   ## 英汉词典（ECDICT 项目 CSV）

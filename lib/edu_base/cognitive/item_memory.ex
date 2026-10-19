@@ -11,6 +11,7 @@ defmodule EduBase.Cognitive.ItemMemory do
     field :interval_days, :integer, default: 0
     field :ease_factor, :float, default: 2.5
     field :lapses, :integer, default: 0
+    field :consecutive_failures, :integer, default: 0
 
     field :last_reviewed_at, :utc_datetime
     field :next_review_at, :utc_datetime
@@ -32,6 +33,7 @@ defmodule EduBase.Cognitive.ItemMemory do
       :interval_days,
       :ease_factor,
       :lapses,
+      :consecutive_failures,
       :last_reviewed_at,
       :next_review_at,
       :retrievability,
