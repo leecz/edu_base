@@ -25,12 +25,22 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/edu_base"
 import topbar from "../vendor/topbar"
 import Speak from "./speak"
+import MathPractice from "./math_practice"
+
+// 融会贯通 · 数学：技巧数据 + SVG 动画 + 参数化出题器（按原项目加载顺序，挂到 window）
+import "../vendor/math-mastery/data"
+import "../vendor/math-mastery/animations"
+import "../vendor/math-mastery/figures"
+import "../vendor/math-mastery/qgen"
+import "../vendor/math-mastery/qgen_junior"
+import "../vendor/math-mastery/qgen_high"
+import "../vendor/math-mastery/qgen_elementary_extra"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, Speak},
+  hooks: {...colocatedHooks, Speak, MathPractice},
 })
 
 // Show progress bar on live navigation and form submits

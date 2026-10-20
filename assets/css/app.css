@@ -168,3 +168,284 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* ===== 融会贯通 · 数学（借鉴源项目 math-mastery 的设计语言） ===== */
+:root {
+  --math-primary: #2f6fed;
+  --math-primary-d: #1e4fb0;
+  --math-deep: #1e3a8a;
+  --math-chip: #eef3ff;
+  --math-ok: #16a34a;
+  --math-ok-bg: #e7f6ee;
+  --math-warn: #d97706;
+  --math-danger: #dc2626;
+  --math-danger-bg: #fdeaea;
+  --math-lock: #6b7280;
+  --math-line: #e5e7eb;
+}
+
+/* 学段横幅：深蓝渐变 */
+.math-stage-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--math-deep), var(--math-primary));
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.math-stage-banner .stage-desc { font-size: 12px; opacity: 0.85; }
+
+/* 年级分隔：左侧蓝色竖条 */
+.math-grade-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--math-primary-d);
+  font-size: 14px;
+  border-left: 4px solid var(--math-primary);
+  padding-left: 8px;
+}
+.math-grade-sep .grade-count { font-size: 12px; color: #9ca3af; font-weight: 400; }
+
+/* 技巧卡片上的序号圆点 */
+.math-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  background: var(--math-primary);
+}
+.math-step-num.mastered { background: var(--math-ok); }
+.math-step-num.locked { background: var(--math-lock); }
+
+/* 侧边目录 */
+.math-toc-panel {
+  background: #fff;
+  border: 1px solid var(--math-line);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.math-toc-stage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--math-primary-d);
+  background: #f3f6fc;
+  margin-top: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.math-toc-stage:hover { background: #e8eefb; }
+.math-toc-stage:first-child { margin-top: 0; }
+.math-toc-stage .toc-caret { transition: transform 0.15s; }
+.math-toc-group.collapsed .math-toc-grades { display: none; }
+.math-toc-group.collapsed .toc-caret { transform: rotate(-90deg); }
+.math-toc-grades {
+  padding: 4px 0 6px 6px;
+  border-left: 2px solid var(--math-line);
+  margin: 4px 0 4px 8px;
+}
+.math-toc-grade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: #1f2937;
+  text-decoration: none;
+  font-size: 13px;
+  margin: 2px 0;
+  transition: background 0.12s;
+}
+.math-toc-grade:hover { background: var(--math-chip); }
+.math-toc-grade.active { background: var(--math-primary); color: #fff; font-weight: 600; }
+.math-toc-grade.active .toc-cnt { color: #fff; background: rgba(255, 255, 255, 0.22); border-color: transparent; }
+.toc-cnt {
+  font-size: 11px;
+  color: #6b7280;
+  background: #fff;
+  border: 1px solid var(--math-line);
+  border-radius: 10px;
+  padding: 0 6px;
+}
+
+/* 名师口诀：虚线琥珀卡片 */
+.math-kou {
+  background: #fff8ec;
+  border: 1px dashed var(--math-warn);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #8a5a00;
+  font-size: 15px;
+}
+.math-kou .kou-label { color: var(--math-warn); font-weight: 700; }
+
+/* 解题步骤：圆形序号 + 虚线分隔 */
+.math-steps { counter-reset: s; list-style: none; padding: 0; margin: 8px 0; }
+.math-steps li {
+  position: relative;
+  padding: 8px 8px 8px 38px;
+  border-bottom: 1px dashed var(--math-line);
+  line-height: 1.6;
+}
+.math-steps li:last-child { border-bottom: none; }
+.math-steps li::before {
+  counter-increment: s;
+  content: counter(s);
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--math-chip);
+  color: var(--math-primary-d);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+/* 动画演示：深色舞台（源项目动画按深色底设计） */
+.math-anim-wrap {
+  background: #0f172a;
+  border-radius: 12px;
+  padding: 8px;
+  overflow-x: auto;
+}
+.math-anim-wrap svg { width: 100%; height: auto; display: block; }
+.math-anim-wrap .anim-cap { color: #cbd5e1; font-size: 12px; padding: 6px 8px 2px; }
+.math-anim-wrap .anim-ctrls { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 8px 10px; }
+.math-anim-wrap .anim-ctrls .btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.math-anim-wrap .anim-ctrls .btn:hover { background: #334155; }
+
+/* 典型例题 */
+.math-ex-no {
+  flex: 0 0 auto;
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  text-align: center;
+  background: var(--math-chip);
+  color: var(--math-primary);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.math-ex-opt {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--math-line);
+  border-radius: 9px;
+  background: #f8fafc;
+  font-size: 14px;
+  color: #1f2937;
+}
+.math-ex-opt.correct { border-color: var(--math-ok); background: #eafaf0; color: #15803d; font-weight: 700; }
+.math-ex-why summary {
+  cursor: pointer;
+  color: var(--math-primary);
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+  list-style: none;
+  outline: none;
+}
+.math-ex-why summary::-webkit-details-marker { display: none; }
+.math-ex-why summary::before { content: "▸ "; color: var(--math-primary); }
+.math-ex-why[open] summary::before { content: "▾ "; }
+.math-ex-exp {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #1f2937;
+}
+
+/* 练习/通关（JS hook 生成的 DOM 使用） */
+.mq-card {
+  background: #fff;
+  border: 1px solid var(--math-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.mq-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mq-opts.judge { flex-direction: row; gap: 10px; }
+.mq-opt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--math-line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: 0.12s;
+  background: #fff;
+  font-size: 14px;
+  color: #1f2937;
+  text-align: left;
+}
+.mq-opt:hover { border-color: var(--math-primary); }
+.mq-opt.judge { flex: 1; justify-content: center; font-weight: 600; font-size: 15px; }
+.mq-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--math-line);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #6b7280;
+}
+.mq-mark.judge { width: 26px; height: 26px; font-size: 16px; border: none; }
+.mq-opt.judge:first-child .mq-mark.judge { background: var(--math-ok); color: #fff; }
+.mq-opt.judge:last-child .mq-mark.judge { background: var(--math-danger); color: #fff; }
+.mq-opt.is-correct { border-color: var(--math-ok); background: var(--math-ok-bg); }
+.mq-opt.is-correct .mq-mark { background: var(--math-ok); color: #fff; border-color: var(--math-ok); }
+.mq-opt.is-wrong { border-color: var(--math-danger); background: var(--math-danger-bg); }
+.mq-opt.is-wrong .mq-mark { background: var(--math-danger); color: #fff; border-color: var(--math-danger); }
+.mq-explain {
+  background: #f8fafc;
+  border-left: 3px solid var(--math-primary);
+  padding: 8px 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  border-radius: 0 8px 8px 0;
+  color: #1f2937;
+  line-height: 1.6;
+}
+.mq-tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 20px; background: var(--math-chip); color: var(--math-primary-d); margin-left: 6px; vertical-align: middle; }
+.mq-tag.warn { background: #fdf0e3; color: var(--math-warn); }
+.mq-tag.hard { background: #e7f6ee; color: var(--math-ok); }
+.mq-fig { background: #fbfdff; border: 1px solid var(--math-line); border-radius: 10px; padding: 8px; margin: 8px 0; text-align: center; }
+.mq-fig svg { margin: 0 auto; max-width: 100%; height: auto; }

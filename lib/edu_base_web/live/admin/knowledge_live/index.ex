@@ -8,7 +8,7 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
   alias EduBase.Knowledge
   alias EduBase.Knowledge.Node
 
-  @subjects [{"english", "英语"}, {"chinese", "语文"}]
+  @subjects [{"english", "英语"}, {"chinese", "语文"}, {"math", "数学"}]
   @bloom_levels [{"remember", "记忆"}, {"understand", "理解"}, {"apply", "应用"}, {"analyze", "分析"}]
 
   @impl true
@@ -22,7 +22,8 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    subject = if params["subject"] in ["english", "chinese"], do: params["subject"], else: nil
+    subject =
+      if params["subject"] in ["english", "chinese", "math"], do: params["subject"], else: nil
 
     {:noreply,
      socket

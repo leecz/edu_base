@@ -10,7 +10,8 @@ defmodule EduBaseWeb.LearningItems do
     "english_word",
     "poem",
     "nce_lesson",
-    "englishpod_episode"
+    "englishpod_episode",
+    "math_technique"
   ]
 
   @doc "固定的类型分组顺序。"
@@ -22,6 +23,7 @@ defmodule EduBaseWeb.LearningItems do
   def type_label("poem"), do: "诗词"
   def type_label("nce_lesson"), do: "课文"
   def type_label("englishpod_episode"), do: "播客"
+  def type_label("math_technique"), do: "数学技巧"
   def type_label(type), do: type
 
   def type_badge_class("english_word"), do: "badge-primary"
@@ -30,6 +32,7 @@ defmodule EduBaseWeb.LearningItems do
   def type_badge_class("poem"), do: "badge-accent"
   def type_badge_class("nce_lesson"), do: "badge-info"
   def type_badge_class("englishpod_episode"), do: "badge-secondary"
+  def type_badge_class("math_technique"), do: "badge-warning"
   def type_badge_class(_), do: "badge-ghost"
 
   @doc "到期时间的展示文案：今天到期 / 已逾期 N 天 / 明天 / N 天后。"
@@ -56,6 +59,7 @@ defmodule EduBaseWeb.LearningItems do
   def item_title(%{type: "poem", content_payload: p}), do: p["title"]
   def item_title(%{type: "nce_lesson", content_payload: p}), do: p["title"]
   def item_title(%{type: "englishpod_episode", content_payload: p}), do: p["title"]
+  def item_title(%{type: "math_technique", content_payload: p}), do: p["name"]
   def item_title(%{ref_key: ref_key}), do: ref_key
 
   @doc "学习项的副标题（拼音、作者、所属书等）。"
@@ -72,6 +76,11 @@ defmodule EduBaseWeb.LearningItems do
 
   def item_subtitle(%{type: "nce_lesson", content_payload: p}), do: p["book"]
   def item_subtitle(%{type: "englishpod_episode", content_payload: p}), do: p["book"]
+
+  def item_subtitle(%{type: "math_technique", content_payload: p}) do
+    [p["stage"], p["grade"]] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
+  end
+
   def item_subtitle(_), do: nil
 
   @doc "跳回来源页面的路径，无法构造时返回 nil。"
@@ -91,6 +100,9 @@ defmodule EduBaseWeb.LearningItems do
 
   def item_path(%{type: "englishpod_episode", ref_key: ref_key}),
     do: "/englishpod/episodes/#{ref_key}"
+
+  def item_path(%{type: "math_technique", ref_key: ref_key}),
+    do: "/math/#{ref_key}"
 
   def item_path(_), do: nil
 end

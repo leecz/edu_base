@@ -262,5 +262,19 @@ defmodule EduBase.Cognitive do
     end
   end
 
+  defp resolve_payload("math_technique", code) do
+    case Repo.get_by(EduBase.Math.Technique, code: code) do
+      nil ->
+        nil
+
+      technique ->
+        %{
+          "name" => technique.name,
+          "stage" => technique.stage,
+          "grade" => technique.grade
+        }
+    end
+  end
+
   defp resolve_payload(_type, _ref_key), do: nil
 end

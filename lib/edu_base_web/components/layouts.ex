@@ -43,9 +43,12 @@ defmodule EduBaseWeb.Layouts do
       </div>
       <div class="flex-none">
         <ul class="flex flex-column px-1 space-x-4 items-center">
+          <li>
+            <.link navigate={~p"/"} class="btn btn-ghost btn-sm">首页</.link>
+          </li>
           <%= if @current_scope && @current_scope.user do %>
             <li :if={EduBase.Accounts.User.admin?(@current_scope.user)}>
-              <.link navigate={~p"/admin/users"} class="btn btn-ghost btn-sm">管理</.link>
+              <.link navigate={~p"/admin/users"} class="btn btn-ghost btn-sm">管理后台</.link>
             </li>
             <li>
               <.link navigate={~p"/users/settings"} class="btn btn-ghost btn-sm">

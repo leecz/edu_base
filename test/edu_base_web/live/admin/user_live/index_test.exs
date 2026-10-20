@@ -37,8 +37,28 @@ defmodule EduBaseWeb.Admin.UserLive.IndexTest do
       %{conn: log_in_user(conn, admin), admin: admin}
     end
 
+    test "create form lives in a drawer that opens and closes", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/admin/users")
+
+      # 默认关闭：面板移出屏幕右侧
+      assert has_element?(lv, "#create-drawer-panel.translate-x-full")
+
+      lv |> element("#open-create-drawer") |> render_click()
+      assert has_element?(lv, "#create-drawer-panel.translate-x-0")
+      assert has_element?(lv, "#create-user-form")
+
+      lv |> element("#close-create-drawer") |> render_click()
+      assert has_element?(lv, "#create-drawer-panel.translate-x-full")
+
+      lv |> element("#open-create-drawer") |> render_click()
+      lv |> element("#create-drawer-overlay") |> render_click()
+      assert has_element?(lv, "#create-drawer-panel.translate-x-full")
+    end
+
     test "creates a student account and reveals the generated password", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/admin/users")
+
+      lv |> element("#open-create-drawer") |> render_click()
 
       lv
       |> form("#create-user-form",
@@ -47,6 +67,8 @@ defmodule EduBaseWeb.Admin.UserLive.IndexTest do
       |> render_submit()
 
       assert has_element?(lv, "#revealed-password")
+      # 创建成功后 drawer 自动关闭
+      assert has_element?(lv, "#create-drawer-panel.translate-x-full")
 
       user = Accounts.get_user_by_username("xiaoming")
       assert user.role == "student"
@@ -59,12 +81,16 @@ defmodule EduBaseWeb.Admin.UserLive.IndexTest do
       user_fixture(%{username: "taken"})
       {:ok, lv, _html} = live(conn, ~p"/admin/users")
 
+      lv |> element("#open-create-drawer") |> render_click()
+
       result =
         lv
         |> form("#create-user-form", user: %{username: "taken", role: "student"})
         |> render_submit()
 
       assert result =~ "has already been taken"
+      # 校验失败时 drawer 保持打开，便于修正
+      assert has_element?(lv, "#create-drawer-panel.translate-x-0")
     end
 
     test "deactivates and reactivates a user", %{conn: conn} do

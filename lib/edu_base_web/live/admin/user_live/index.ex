@@ -8,10 +8,15 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
   def render(assigns) do
     ~H"""
     <div>
-      <.header>
-        账号管理
-        <:subtitle>创建孩子账号、停用/启用账号、重置密码</:subtitle>
-      </.header>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <.header>
+          账号管理
+          <:subtitle>创建孩子账号、停用/启用账号、重置密码</:subtitle>
+        </.header>
+        <.button id="open-create-drawer" variant="primary" phx-click="open_drawer">
+          <.icon name="hero-plus" class="size-4" /> 新建账号
+        </.button>
+      </div>
 
       <div :if={@revealed_password} class="mt-6 rounded-lg border border-success bg-success/10 p-4">
         <p class="font-semibold">账号 {@revealed_password.username} 的登录密码（仅显示这一次，请立即转告并妥善保存）：</p>
@@ -22,29 +27,6 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
       </div>
 
       <div class="mt-8">
-        <h2 class="text-lg font-semibold">创建账号</h2>
-        <.form
-          for={@create_form}
-          id="create-user-form"
-          phx-change="validate_create"
-          phx-submit="create_user"
-          class="mt-4 grid gap-4 sm:grid-cols-2"
-        >
-          <.input field={@create_form[:username]} type="text" label="用户名" required />
-          <.input field={@create_form[:display_name]} type="text" label="昵称（可选）" />
-          <.input
-            field={@create_form[:role]}
-            type="select"
-            label="角色"
-            options={[{"孩子", "student"}, {"管理员", "admin"}]}
-          />
-          <div class="flex items-end">
-            <.button variant="primary" phx-disable-with="创建中...">创建并生成密码</.button>
-          </div>
-        </.form>
-      </div>
-
-      <div class="mt-10">
         <h2 class="text-lg font-semibold">全部账号</h2>
         <div class="mt-4 overflow-x-auto">
           <table class="table w-full" id="users-table">
@@ -99,6 +81,73 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
           </table>
         </div>
       </div>
+
+      <%!-- 新建账号 drawer：常驻 DOM 以保留过渡动画，关闭时移出屏幕右侧 --%>
+      <div
+        id="create-drawer"
+        phx-window-keydown="close_drawer"
+        phx-key="Escape"
+        class={["fixed inset-0 z-50", !@drawer_open && "pointer-events-none"]}
+      >
+        <div
+          id="create-drawer-overlay"
+          phx-click="close_drawer"
+          class={[
+            "absolute inset-0 bg-black/40 transition-opacity duration-300",
+            if(@drawer_open, do: "opacity-100", else: "opacity-0")
+          ]}
+        />
+        <aside
+          id="create-drawer-panel"
+          class={[
+            "absolute top-0 right-0 flex h-full w-full max-w-md flex-col bg-base-100 shadow-2xl transition-transform duration-300 ease-out",
+            if(@drawer_open, do: "translate-x-0", else: "translate-x-full")
+          ]}
+          role="dialog"
+          aria-modal="true"
+          aria-label="新建账号"
+        >
+          <div class="flex items-center justify-between border-b border-base-300 px-6 py-4">
+            <h2 class="text-lg font-semibold">新建账号</h2>
+            <.button
+              id="close-create-drawer"
+              phx-click="close_drawer"
+              class="btn btn-ghost btn-sm btn-circle"
+              aria-label="关闭"
+            >
+              <.icon name="hero-x-mark" class="size-5" />
+            </.button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-6 py-6">
+            <p class="text-sm text-base-content/60">
+              创建成功后会自动生成初始密码，请转告孩子并提醒妥善保存。
+            </p>
+            <.form
+              for={@create_form}
+              id="create-user-form"
+              phx-change="validate_create"
+              phx-submit="create_user"
+              class="mt-6 space-y-4"
+            >
+              <.input field={@create_form[:username]} type="text" label="用户名" required />
+              <.input field={@create_form[:display_name]} type="text" label="昵称（可选）" />
+              <.input
+                field={@create_form[:role]}
+                type="select"
+                label="角色"
+                options={[{"孩子", "student"}, {"管理员", "admin"}]}
+              />
+              <div class="flex gap-3 pt-2">
+                <.button variant="primary" phx-disable-with="创建中..." class="flex-1">
+                  创建并生成密码
+                </.button>
+                <button type="button" phx-click="close_drawer" class="btn">取消</button>
+              </div>
+            </.form>
+          </div>
+        </aside>
+      </div>
     </div>
     """
   end
@@ -109,10 +158,22 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
      socket
      |> assign(:users, Accounts.list_users())
      |> assign(:revealed_password, nil)
+     |> assign(:drawer_open, false)
      |> assign(:create_form, create_form(%{}))}
   end
 
   @impl true
+  def handle_event("open_drawer", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(:drawer_open, true)
+     |> assign(:create_form, create_form(%{}))}
+  end
+
+  def handle_event("close_drawer", _params, socket) do
+    {:noreply, assign(socket, :drawer_open, false)}
+  end
+
   def handle_event("validate_create", %{"user" => params}, socket) do
     {:noreply, assign(socket, :create_form, create_form(params))}
   end
@@ -127,6 +188,7 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
          |> assign(:users, Accounts.list_users())
          |> assign(:revealed_password, %{username: user.username, password: password})
          |> assign(:create_form, create_form(%{}))
+         |> assign(:drawer_open, false)
          |> put_flash(:info, "账号 #{user.username} 创建成功。")}
 
       {:error, changeset} ->

@@ -62,6 +62,7 @@ defmodule EduBaseWeb.Router do
       on_mount: [{EduBaseWeb.UserAuth, :require_admin}] do
       live "/knowledge", KnowledgeLive.Index, :index
       live "/knowledge/:id", KnowledgeLive.Show, :show
+      live "/math", MathLive.Index, :index
       live "/users", UserLive.Index, :index
       live "/imports", ImportLive.Index, :index
     end
@@ -86,6 +87,11 @@ defmodule EduBaseWeb.Router do
       live "/courses/:book_id/lessons/:id/dictation", CoursesLive.Dictation, :show
       live "/englishpod", EnglishpodLive.Show, :index
       live "/englishpod/episodes/:id", EnglishpodLive.Show, :show
+      live "/math", MathLive.Path, :index
+      live "/math/review", MathLive.Review, :index
+      live "/math/progress", MathLive.Progress, :index
+      live "/math/:code", MathLive.Learn, :show
+      live "/math/:code/practice", MathLive.Practice, :show
       live "/users/log-in", UserLive.Login, :new
     end
 

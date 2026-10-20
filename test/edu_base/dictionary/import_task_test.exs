@@ -221,6 +221,60 @@ defmodule Mix.Tasks.EduBase.ImportTest do
            |> length() == 2
   end
 
+  test "imports math techniques and builds knowledge graph" do
+    Mix.Tasks.EduBase.Import.run(["math_techniques"])
+
+    alias EduBase.Knowledge
+
+    assert Repo.aggregate(EduBase.Math.Technique, :count) == 3
+
+    count = Repo.get_by!(EduBase.Math.Technique, code: "count")
+    assert count.name == "数数与数位"
+    assert count.stage == "小学"
+    assert count.grade == "一年级"
+    assert count.has_qgen == true
+    assert length(count.steps) == 2
+    assert [%{"q" => q}] = count.questions
+    assert q =~ "345"
+
+    multi = Repo.get_by!(EduBase.Math.Technique, code: "multi")
+    assert multi.has_qgen == false
+
+    # 知识图谱节点
+    node = Knowledge.get_node("math", "addsub")
+    assert node.name == "100 以内加减法"
+    assert node.stage == "小学·一年级"
+
+    # 先修边：count → addsub
+    source = Knowledge.get_node("math", "count")
+
+    assert Repo.exists?(
+             from(e in EduBase.Knowledge.Edge,
+               where:
+                 e.source_node_id == ^source.id and e.target_node_id == ^node.id and
+                   e.relation_type == "prerequisite_of"
+             )
+           )
+
+    # 学习项挂载
+    links = Knowledge.nodes_for_item("math_technique", "multi")
+    assert Enum.map(links, & &1.code) == ["multi"]
+
+    run = Repo.one!(ImportRun)
+    assert run.dataset == "math_techniques"
+    assert run.status == "success"
+    assert run.records_count == 3
+  end
+
+  test "math techniques import is idempotent (upsert by code)" do
+    Mix.Tasks.EduBase.Import.run(["math_techniques"])
+    Mix.Task.reenable("edu_base.import")
+    Mix.Tasks.EduBase.Import.run(["math_techniques"])
+
+    assert Repo.aggregate(EduBase.Math.Technique, :count) == 3
+    assert Repo.aggregate(EduBase.Knowledge.Edge, :count) == 2
+  end
+
   test "verify reports counts and samples" do
     Mix.Tasks.EduBase.Import.run(["chinese_chars"])
     Mix.Task.reenable("edu_base.import")

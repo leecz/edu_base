@@ -1,0 +1,65 @@
+[
+  {
+    "id": "count",
+    "stage": "小学",
+    "grade": "一年级",
+    "name": "数数与数位",
+    "summary": "搞清数位顺序与计数单位，是全部运算的地基。",
+    "kou": "个十位，从右起；数位对齐再比较；满十进一要牢记。",
+    "steps": [
+      "数位从右往左：个位、十位、百位、千位……",
+      "比较大小先看<b>最高位</b>，高位大者大；相同再比下一位。"
+    ],
+    "prereq": null,
+    "anim": null,
+    "questions": [
+      {
+        "q": "345 中的“4”在（ ）位。",
+        "opts": ["百位", "十位", "个位", "千位"],
+        "ans": 1,
+        "level": "基础",
+        "explain": "从右数：5 个位、4 十位、3 百位，故“4”在十位。",
+        "point": "数位顺序"
+      }
+    ],
+    "has_qgen": true,
+    "position": 0
+  },
+  {
+    "id": "addsub",
+    "stage": "小学",
+    "grade": "一年级",
+    "name": "100 以内加减法",
+    "summary": "凑十破十，进退位不慌乱。",
+    "kou": "凑十先算整，破十来退位。",
+    "steps": ["加法凑十：先把一个加数补成 10。", "减法破十：从 10 里先减。"],
+    "prereq": "count",
+    "anim": "place_value",
+    "questions": [],
+    "has_qgen": true,
+    "position": 1
+  },
+  {
+    "id": "multi",
+    "stage": "小学",
+    "grade": "二年级",
+    "name": "乘法口诀",
+    "summary": "九九表是所有乘除法的弹药库。",
+    "kou": "小九九，四十五句；背熟口诀，乘除不愁。",
+    "steps": ["横背竖背拐弯背。", "乘除互逆一起练。"],
+    "prereq": "addsub",
+    "anim": null,
+    "questions": [
+      {
+        "q": "7 × 8 = ？",
+        "opts": ["54", "56", "63", "48"],
+        "ans": 1,
+        "level": "基础",
+        "explain": "七八五十六。",
+        "point": "乘法口诀"
+      }
+    ],
+    "has_qgen": false,
+    "position": 2
+  }
+]

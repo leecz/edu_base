@@ -51,6 +51,12 @@ defmodule EduBaseWeb.HomeLive do
           description="365 期情景英语播客 · 字幕点读 · 核心词汇"
           href={~p"/englishpod"}
         />
+        <.tool_card
+          icon="hero-calculator"
+          title="融会贯通 · 数学"
+          description="小初高核心解题技巧：口诀、步骤、分层题库逐级通关"
+          href={~p"/math"}
+        />
         <%= if @current_scope && @current_scope.user do %>
           <.tool_card
             icon="hero-arrow-path"

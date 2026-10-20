@@ -11,10 +11,12 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
 
   @item_types [
     {"nce_lesson", "课文（NCE）"},
+    {"englishpod_episode", "播客（EnglishPod）"},
     {"english_word", "英文单词"},
     {"chinese_char", "汉字"},
     {"chinese_word", "词语/成语"},
-    {"poem", "诗词"}
+    {"poem", "诗词"},
+    {"math_technique", "数学技巧"}
   ]
 
   @roles [{"primary", "主考点"}, {"prerequisite", "先修门槛"}, {"context", "应用背景"}]
@@ -134,6 +136,13 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
     case Repo.get_by(EduBase.Poetry.Poem, digest: digest) do
       nil -> String.slice(digest, 0, 12) <> "…"
       poem -> "#{poem.title}（#{poem.author}）"
+    end
+  end
+
+  defp ref_label("math_technique", code) do
+    case Repo.get_by(EduBase.Math.Technique, code: code) do
+      nil -> code
+      technique -> "#{technique.name}（#{technique.stage}·#{technique.grade}）"
     end
   end
 

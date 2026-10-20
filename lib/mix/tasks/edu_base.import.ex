@@ -26,6 +26,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import english_words # 英汉词典：data/ecdict/ecdict.csv（ECDICT 项目 CSV）
       mix edu_base.import nce          # 新概念英语：data/nce/data.json 中的分册（课文音频/字幕在线拉取）
       mix edu_base.import englishpod   # EnglishPod 365：data/EnglishPodPlayer（manifest + srt + md）
+      mix edu_base.import math_techniques # 数学技巧库：data/math-mastery-master/techniques.json（含知识图谱建边）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -43,10 +44,11 @@ defmodule Mix.Tasks.EduBase.Import do
   alias EduBase.Poetry.Poem
   alias EduBase.Poetry.Simplified
   alias EduBase.Courses.{Book, Lesson}
+  alias EduBase.Math.Technique
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod math_techniques)
 
   # 新概念英语分册（跳过 data.json 中带 "(85)" 的复刻版）
   @nce_book_titles %{
@@ -129,6 +131,105 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("english_words"), do: import_english_words(ecdict_path("ecdict.csv"))
   defp do_import("nce"), do: import_nce()
   defp do_import("englishpod"), do: import_englishpod()
+  defp do_import("math_techniques"), do: import_math_techniques()
+
+  ## 数学技巧库（融会贯通项目）
+
+  # data/math-mastery-master/techniques.json 由 export_techniques.js 从原项目
+  # js/data.js 导出（含 qgen 覆盖标记）。除写入 math_techniques 表外，
+  # 同时为每个技巧建知识图谱节点（subject: math）、prereq 先修边与学习项挂载，
+  # 供掌握度计算与 /admin/knowledge 图谱共用。
+  defp import_math_techniques do
+    path = Path.join([data_dir(), "math-mastery-master", "techniques.json"])
+
+    with {:ok, hash} <- check_file(path),
+         {:ok, rows} when is_list(rows) <- Jason.decode(File.read!(path)) do
+      now = now()
+
+      entries =
+        rows
+        |> Enum.with_index()
+        |> Enum.map(fn {row, index} ->
+          %{
+            code: row["id"] || Mix.raise("数据格式不符：#{path} 中缺少 id 字段"),
+            stage: row["stage"] || "其他",
+            grade: row["grade"] || "",
+            name: row["name"] || row["id"],
+            summary: row["summary"],
+            kou: row["kou"],
+            steps: row["steps"] || [],
+            questions: row["questions"] || [],
+            anim: row["anim"],
+            has_qgen: row["has_qgen"] == true,
+            position: row["position"] || index,
+            prereq: row["prereq"],
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+
+      {n, _} =
+        Repo.insert_all(
+          Technique,
+          Enum.map(entries, &Map.drop(&1, [:prereq])),
+          on_conflict:
+            {:replace,
+             [
+               :stage,
+               :grade,
+               :name,
+               :summary,
+               :kou,
+               :steps,
+               :questions,
+               :anim,
+               :has_qgen,
+               :position,
+               :updated_at
+             ]},
+          conflict_target: :code,
+          timeout: 120_000
+        )
+
+      link_math_knowledge_graph(entries)
+
+      {:ok, n, hash}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, "文件内容不是合法的 JSON 数组：#{path}"}
+    end
+  end
+
+  # 知识图谱：节点 + prereq 先修边（source 是 target 的先修）+ item_link 挂载
+  defp link_math_knowledge_graph(entries) do
+    alias EduBase.Knowledge
+
+    nodes =
+      Map.new(entries, fn entry ->
+        {:ok, node} =
+          Knowledge.upsert_node(%{
+            subject: "math",
+            stage: "#{entry.stage}·#{entry.grade}",
+            code: entry.code,
+            name: entry.name,
+            summary: entry.summary,
+            bloom_level: "apply"
+          })
+
+        {:ok, _} = Knowledge.upsert_link(node, "math_technique", entry.code)
+        {entry.code, node}
+      end)
+
+    Enum.each(entries, fn entry ->
+      with prereq when is_binary(prereq) <- entry.prereq,
+           %{} = source <- nodes[prereq] do
+        {:ok, _edge} = Knowledge.upsert_edge(source, nodes[entry.code], "prerequisite_of")
+      else
+        nil -> :ok
+        _ -> Mix.shell().info("[math_techniques] 跳过未知前置依赖：#{entry.code} ← #{entry.prereq}")
+      end
+    end)
+  end
 
   ## 新概念英语（nce 在线点读项目）
 
