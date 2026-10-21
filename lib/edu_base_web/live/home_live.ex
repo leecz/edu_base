@@ -52,6 +52,13 @@ defmodule EduBaseWeb.HomeLive do
           href={~p"/englishpod"}
         />
         <.tool_card
+          icon="hero-megaphone"
+          title="自然拼读"
+          description="48 音素 · 拼读规则 · 句子跟读 · 闪卡记忆"
+          href={~p"/phonics"}
+          navigate={false}
+        />
+        <.tool_card
           icon="hero-calculator"
           title="融会贯通 · 数学"
           description="小初高核心解题技巧：口诀、步骤、分层题库逐级通关"
@@ -104,20 +111,29 @@ defmodule EduBaseWeb.HomeLive do
   attr :title, :string, required: true
   attr :description, :string, required: true
   attr :href, :string, default: nil
+  attr :navigate, :boolean, default: true
 
   defp tool_card(assigns) do
     ~H"""
-    <%= if @href do %>
-      <.link
-        navigate={@href}
-        class="block rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm hover:border-primary hover:shadow-md transition-all"
-      >
-        <.tool_card_body icon={@icon} title={@title} description={@description} ready={true} />
-      </.link>
-    <% else %>
-      <div class="rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm">
-        <.tool_card_body icon={@icon} title={@title} description={@description} ready={false} />
-      </div>
+    <%= cond do %>
+      <% @href && @navigate -> %>
+        <.link
+          navigate={@href}
+          class="block rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm hover:border-primary hover:shadow-md transition-all"
+        >
+          <.tool_card_body icon={@icon} title={@title} description={@description} ready={true} />
+        </.link>
+      <% @href -> %>
+        <a
+          href={@href}
+          class="block rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm hover:border-primary hover:shadow-md transition-all"
+        >
+          <.tool_card_body icon={@icon} title={@title} description={@description} ready={true} />
+        </a>
+      <% true -> %>
+        <div class="rounded-2xl border border-base-300 bg-base-100 p-6 text-center shadow-sm">
+          <.tool_card_body icon={@icon} title={@title} description={@description} ready={false} />
+        </div>
     <% end %>
     """
   end

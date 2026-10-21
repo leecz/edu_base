@@ -100,5 +100,8 @@ defmodule EduBaseWeb.Router do
 
     # EnglishPod 音频流（从 DATA_DIR 读文件，支持 Range）
     get "/englishpod-audio/:filename", EnglishpodAudioController, :show
+
+    # 自然拼读单文件应用（从 DATA_DIR/phonics-app 伺服）
+    get "/phonics", PhonicsController, :show
   end
 end

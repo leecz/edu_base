@@ -60,6 +60,15 @@ const MathPractice = {
     this.mode = this.el.dataset.mode;
     this.tech = (window.TECHNIQUES || []).find((t) => t.id === this.techCode);
 
+    // 不在前端打包数据里的技巧（数据库新增/管理端创建）：用服务端随页面下发的题库
+    if (!this.tech && this.el.dataset.questions) {
+      try {
+        this.tech = { id: this.techCode, questions: JSON.parse(this.el.dataset.questions) };
+      } catch (e) {
+        this.tech = null;
+      }
+    }
+
     if (!this.tech) {
       this.el.innerHTML = `<div class="rounded-xl bg-base-200/60 p-6 text-sm text-base-content/60">题目数据未加载，请刷新重试。</div>`;
       return;

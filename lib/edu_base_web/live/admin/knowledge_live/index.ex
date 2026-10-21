@@ -184,18 +184,13 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
         </.link>
       </div>
 
-      <div
-        :if={@editing}
-        class="mt-6 rounded-2xl border border-primary/40 bg-base-100 p-6 shadow-sm"
-        id="node-form-card"
+      <.drawer
+        id="node-drawer"
+        show={@editing != nil}
+        title={if(@editing == :new, do: "新建知识点", else: "编辑知识点")}
+        on_cancel={JS.push("cancel_form")}
       >
-        <h2 class="font-semibold">{if(@editing == :new, do: "新建知识点", else: "编辑知识点")}</h2>
-        <.form
-          for={@node_form}
-          id="node-form"
-          phx-submit="save_node"
-          class="mt-4 grid gap-4 sm:grid-cols-2"
-        >
+        <.form for={@node_form} id="node-form" phx-submit="save_node" class="grid gap-4">
           <.input
             field={@node_form[:subject]}
             type="select"
@@ -216,17 +211,20 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
             type="text"
             label="常见误区（用；分隔）"
           />
-          <div class="sm:col-span-2">
-            <.input field={@node_form[:summary]} type="textarea" label="概要" rows="2" />
-          </div>
-          <div class="flex gap-2 sm:col-span-2">
-            <button type="submit" class="btn btn-primary btn-sm" phx-disable-with="保存中…">
-              保存
-            </button>
-            <button type="button" phx-click="cancel_form" class="btn btn-ghost btn-sm">取消</button>
-          </div>
+          <.input field={@node_form[:summary]} type="textarea" label="概要" rows="3" />
         </.form>
-      </div>
+        <:footer>
+          <button type="button" phx-click="cancel_form" class="btn btn-ghost btn-sm">取消</button>
+          <button
+            type="submit"
+            form="node-form"
+            class="btn btn-primary btn-sm"
+            phx-disable-with="保存中…"
+          >
+            保存
+          </button>
+        </:footer>
+      </.drawer>
 
       <div class="mt-6 overflow-x-auto">
         <table class="table w-full" id="nodes-table">

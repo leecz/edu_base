@@ -50,7 +50,10 @@ defmodule EduBaseWeb.Admin.KnowledgeLiveTest do
     test "creates, edits and deletes a node", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/admin/knowledge")
 
+      # 抽屉默认不渲染，点击「新建知识点」后滑出
+      refute has_element?(lv, "#node-drawer")
       lv |> element("#new-node") |> render_click()
+      assert has_element?(lv, "#node-drawer", "新建知识点")
 
       lv
       |> form("#node-form",
@@ -61,8 +64,10 @@ defmodule EduBaseWeb.Admin.KnowledgeLiveTest do
       node = Knowledge.get_node("english", "T-1")
       assert node.name == "测试语法点"
       assert has_element?(lv, "#node-#{node.id}")
+      refute has_element?(lv, "#node-drawer")
 
       lv |> element("#edit-#{node.id}") |> render_click()
+      assert has_element?(lv, "#node-drawer", "编辑知识点")
 
       lv
       |> form("#node-form", node: %{name: "测试语法点·改"})
@@ -73,6 +78,16 @@ defmodule EduBaseWeb.Admin.KnowledgeLiveTest do
       lv |> element("#delete-#{node.id}") |> render_click()
       refute Knowledge.get_node("english", "T-1")
       refute has_element?(lv, "#node-#{node.id}")
+    end
+
+    test "drawer closes via close button", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/admin/knowledge")
+
+      lv |> element("#new-node") |> render_click()
+      assert has_element?(lv, "#node-drawer")
+
+      lv |> element("#node-drawer-close") |> render_click()
+      refute has_element?(lv, "#node-drawer")
     end
 
     test "parses misconceptions separated by punctuation", %{conn: conn} do

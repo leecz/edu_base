@@ -336,6 +336,83 @@ defmodule EduBaseWeb.CoreComponents do
   end
 
   @doc """
+  Renders a side drawer（抽屉，参考 Arco Design Drawer 设计）。
+
+  遮罩淡入、面板从侧边滑入；点击遮罩、右上角关闭按钮或按 ESC 均触发 `on_cancel`
+  （通常 `JS.push` 一个事件由服务端把 `show` 置回 false）。
+
+  ## Examples
+
+      <.drawer id="node-drawer" show={@editing != nil} title="编辑知识点" on_cancel={JS.push("cancel_form")}>
+        <.form for={@form} id="node-form" phx-submit="save">...</.form>
+        <:footer>
+          <button type="button" phx-click="cancel_form" class="btn btn-ghost btn-sm">取消</button>
+          <button type="submit" form="node-form" class="btn btn-primary btn-sm">保存</button>
+        </:footer>
+      </.drawer>
+  """
+  attr :id, :string, required: true
+  attr :show, :boolean, default: false, doc: "为 true 时渲染抽屉（由服务端 assign 控制）"
+  attr :title, :string, default: nil
+  attr :placement, :string, values: ~w(right left), default: "right"
+  attr :size, :string, values: ~w(sm md lg), default: "md"
+  attr :on_cancel, JS, default: %JS{}, doc: "遮罩点击 / 关闭按钮 / ESC 时执行"
+
+  slot :inner_block, required: true, doc: "抽屉正文（可滚动区域）"
+  slot :footer, doc: "底部操作区，按钮右对齐"
+
+  def drawer(assigns) do
+    ~H"""
+    <div
+      :if={@show}
+      id={@id}
+      role="dialog"
+      aria-modal="true"
+      phx-window-keydown={@on_cancel}
+      phx-key="escape"
+      class="fixed inset-0 z-50"
+    >
+      <div
+        id={"#{@id}-mask"}
+        phx-click={@on_cancel}
+        class="absolute inset-0 animate-fade-in bg-black/45"
+        aria-hidden="true"
+      />
+      <div class={[
+        "absolute inset-y-0 flex w-full flex-col bg-base-100 shadow-2xl",
+        @placement == "right" && "right-0 animate-drawer-in-right",
+        @placement == "left" && "left-0 animate-drawer-in-left",
+        @size == "sm" && "sm:max-w-xs",
+        @size == "md" && "sm:max-w-md",
+        @size == "lg" && "sm:max-w-2xl"
+      ]}>
+        <div class="flex h-13 shrink-0 items-center justify-between border-b border-base-300 px-4">
+          <h2 class="text-base font-medium">{@title}</h2>
+          <button
+            type="button"
+            id={"#{@id}-close"}
+            phx-click={@on_cancel}
+            class="btn btn-ghost btn-sm btn-circle"
+            aria-label={gettext("close")}
+          >
+            <.icon name="hero-x-mark" class="size-5" />
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 py-4">
+          {render_slot(@inner_block)}
+        </div>
+        <div
+          :if={@footer != []}
+          class="flex shrink-0 items-center justify-end gap-3 border-t border-base-300 px-4 py-3"
+        >
+          {render_slot(@footer)}
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
   Renders a table with generic styling.
 
   ## Examples

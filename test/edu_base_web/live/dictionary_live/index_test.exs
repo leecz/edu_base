@@ -103,10 +103,8 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
     assert has_element?(lv, "#no-results a", "学习")
   end
 
-  describe "stroke animation on character results" do
-    test "character tiles render the auto-playing stroke animation when data exists", %{
-      conn: conn
-    } do
+  describe "stroke animation" do
+    test "character tiles show the plain glyph even when stroke data exists", %{conn: conn} do
       # 「𪚥」不在 hanzi-wirter.json 覆盖范围内，写同名假文件不会污染真实数据
       character_fixture(%{char: "𪚥"})
 
@@ -117,16 +115,32 @@ defmodule EduBaseWeb.DictionaryLive.IndexTest do
 
       {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=𪚥")
 
-      assert has_element?(lv, "#stroke-tile-𪚥[data-url='/assets/strokes/2A6A5.json']")
+      refute has_element?(lv, "#stroke-tile-𪚥")
+      assert has_element?(lv, "#char-results button", "𪚥")
     end
 
-    test "character tiles fall back to the glyph when stroke data is missing", %{conn: conn} do
+    test "detail panel renders the auto-playing stroke animation when data exists", %{conn: conn} do
+      character_fixture(%{char: "𪚥"})
+
+      dir = Path.join([:code.priv_dir(:edu_base), "static", "assets", "strokes"])
+      File.mkdir_p!(dir)
+      File.write!(Path.join(dir, "2A6A5.json"), ~s|{"strokes":[],"medians":[]}|)
+      on_exit(fn -> File.rm(Path.join(dir, "2A6A5.json")) end)
+
+      {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=𪚥")
+      lv |> element(~s{#char-results button[phx-value-query="𪚥"]}) |> render_click()
+
+      assert has_element?(lv, "#stroke-detail-𪚥[data-url='/assets/strokes/2A6A5.json']")
+    end
+
+    test "detail panel falls back to the glyph when stroke data is missing", %{conn: conn} do
       character_fixture(%{char: "〇"})
 
       {:ok, lv, _html} = live(conn, ~p"/dictionary/cn?q=〇")
+      lv |> element(~s{#char-results button[phx-value-query="〇"]}) |> render_click()
 
-      refute has_element?(lv, "#stroke-tile-〇")
-      assert has_element?(lv, "#char-results button", "〇")
+      refute has_element?(lv, "#stroke-detail-〇")
+      assert has_element?(lv, "#character-detail", "〇")
     end
   end
 

@@ -37,8 +37,14 @@ defmodule EduBaseWeb.Layouts do
     ~H"""
     <header class="navbar sticky top-0 z-40 px-4 sm:px-6 lg:px-8 border-b border-base-300 bg-base-100/80 backdrop-blur">
       <div class="flex-1">
-        <a href="/" class="flex w-fit items-center gap-2">
-          <span class="text-lg font-bold">EduBase 学习工具</span>
+        <a href="/" class="group flex w-fit items-center gap-2.5">
+          <.logo class="size-9 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105" />
+          <span class="flex flex-col leading-none">
+            <span class="text-lg font-bold tracking-wide">贰柒拾</span>
+            <span class="text-[0.65rem] opacity-60 tracking-widest mt-0.5 hidden sm:block">
+              课外学习平台
+            </span>
+          </span>
         </a>
       </div>
       <div class="flex-none">
@@ -82,6 +88,52 @@ defmodule EduBaseWeb.Layouts do
     </main>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  @doc """
+  Renders the Learniverse logo: a ringed planet with an orbit ring
+  and small stars, on a rounded gradient badge.
+  """
+  attr :class, :string, default: "size-9"
+
+  def logo(assigns) do
+    ~H"""
+    <svg viewBox="0 0 48 48" fill="none" class={@class} aria-hidden="true">
+      <defs>
+        <linearGradient
+          id="learniverse-logo-gradient"
+          x1="0"
+          y1="0"
+          x2="48"
+          y2="48"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0" stop-color="#7c3aed" />
+          <stop offset="1" stop-color="#06b6d4" />
+        </linearGradient>
+      </defs>
+      <rect width="48" height="48" rx="12" fill="url(#learniverse-logo-gradient)" />
+      <ellipse
+        cx="24"
+        cy="26"
+        rx="13"
+        ry="4.6"
+        stroke="white"
+        stroke-width="1.8"
+        opacity="0.85"
+        transform="rotate(-18 24 26)"
+      />
+      <circle cx="24" cy="26" r="7.5" fill="white" />
+      <circle cx="21.5" cy="24" r="1.4" fill="#7c3aed" opacity="0.35" />
+      <circle cx="26.5" cy="28.5" r="1" fill="#06b6d4" opacity="0.4" />
+      <path
+        d="M13 9.2 L13.9 12.1 L16.8 13 L13.9 13.9 L13 16.8 L12.1 13.9 L9.2 13 L12.1 12.1 Z"
+        fill="white"
+      />
+      <circle cx="37.5" cy="12.5" r="1.5" fill="white" opacity="0.8" />
+      <circle cx="12" cy="38" r="1.2" fill="white" opacity="0.6" />
+    </svg>
     """
   end
 

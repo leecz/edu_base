@@ -177,6 +177,7 @@ defmodule EduBaseWeb.MathLive.Practice do
           phx-update="ignore"
           data-tech={@technique.code}
           data-mode={@mode}
+          data-questions={Jason.encode!(@technique.questions)}
           class="mt-6"
         >
         </div>

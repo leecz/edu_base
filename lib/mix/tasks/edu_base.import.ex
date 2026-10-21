@@ -27,6 +27,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import nce          # 新概念英语：data/nce/data.json 中的分册（课文音频/字幕在线拉取）
       mix edu_base.import englishpod   # EnglishPod 365：data/EnglishPodPlayer（manifest + srt + md）
       mix edu_base.import math_techniques # 数学技巧库：data/math-mastery-master/techniques.json（含知识图谱建边）
+      mix edu_base.import math_renhua3  # 仁华学校奥林匹克数学课本·小学三年级：data/renhua/grade3.json（30 讲）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -48,7 +49,7 @@ defmodule Mix.Tasks.EduBase.Import do
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod math_techniques)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod math_techniques math_renhua3)
 
   # 新概念英语分册（跳过 data.json 中带 "(85)" 的复刻版）
   @nce_book_titles %{
@@ -131,17 +132,23 @@ defmodule Mix.Tasks.EduBase.Import do
   defp do_import("english_words"), do: import_english_words(ecdict_path("ecdict.csv"))
   defp do_import("nce"), do: import_nce()
   defp do_import("englishpod"), do: import_englishpod()
-  defp do_import("math_techniques"), do: import_math_techniques()
 
-  ## 数学技巧库（融会贯通项目）
+  defp do_import("math_techniques"),
+    do:
+      import_math_techniques_file(
+        Path.join([data_dir(), "math-mastery-master", "techniques.json"])
+      )
 
-  # data/math-mastery-master/techniques.json 由 export_techniques.js 从原项目
-  # js/data.js 导出（含 qgen 覆盖标记）。除写入 math_techniques 表外，
-  # 同时为每个技巧建知识图谱节点（subject: math）、prereq 先修边与学习项挂载，
-  # 供掌握度计算与 /admin/knowledge 图谱共用。
-  defp import_math_techniques do
-    path = Path.join([data_dir(), "math-mastery-master", "techniques.json"])
+  defp do_import("math_renhua3"),
+    do: import_math_techniques_file(Path.join([data_dir(), "renhua", "grade3.json"]))
 
+  ## 数学技巧库（融会贯通项目 + 仁华三年级奥数课程）
+
+  # 融会贯通 JSON 由 export_techniques.js 从原项目 js/data.js 导出（含 qgen 覆盖标记）；
+  # 仁华三年级 JSON 由《仁华学校奥林匹克数学课本·小学三年级》30 讲改编（data/renhua/grade3.json）。
+  # 两者格式一致。除写入 math_techniques 表外，同时为每个技巧建知识图谱节点
+  # （subject: math）、prereq 先修边与学习项挂载，供掌握度计算与 /admin/knowledge 图谱共用。
+  defp import_math_techniques_file(path) do
     with {:ok, hash} <- check_file(path),
          {:ok, rows} when is_list(rows) <- Jason.decode(File.read!(path)) do
       now = now()
