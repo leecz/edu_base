@@ -240,52 +240,41 @@ defmodule EduBaseWeb.Admin.MathLive.Index do
         </.button>
       </div>
 
-      <div class="mt-8 overflow-x-auto">
-        <table class="table w-full" id="techniques-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>编码</th>
-              <th>名称</th>
-              <th>学段 / 年级</th>
-              <th>出题</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :for={t <- @techniques} id={"technique-#{t.id}"}>
-              <td class="text-base-content/50">{t.position}</td>
-              <td class="font-mono text-sm">{t.code}</td>
-              <td class="font-medium">{t.name}</td>
-              <td>{t.stage} · {t.grade}</td>
-              <td>
-                <span :if={t.has_qgen} class="badge badge-primary badge-outline badge-sm">随机出题</span>
-                <span :if={!t.has_qgen} class="badge badge-ghost badge-sm">
-                  {length(t.questions)} 题
-                </span>
-              </td>
-              <td class="space-x-2">
-                <.button
-                  id={"edit-#{t.id}"}
-                  phx-click="open_edit"
-                  phx-value-id={t.id}
-                  class="btn btn-ghost btn-sm"
-                >
-                  编辑
-                </.button>
-                <.button
-                  id={"delete-#{t.id}"}
-                  phx-click="delete"
-                  phx-value-id={t.id}
-                  data-confirm={"确定要删除「#{t.name}」吗？对应的知识图谱节点会一并删除。"}
-                  class="btn btn-ghost btn-sm text-error"
-                >
-                  删除
-                </.button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="mt-8">
+        <.table id="techniques-table" rows={@techniques} row_id={fn t -> "technique-#{t.id}" end}>
+          <:col :let={t} label="#" class="text-base-content/50">{t.position}</:col>
+          <:col :let={t} label="编码" class="font-mono">{t.code}</:col>
+          <:col :let={t} label="名称" class="font-medium">{t.name}</:col>
+          <:col :let={t} label="学段 / 年级">{t.stage} · {t.grade}</:col>
+          <:col :let={t} label="出题">
+            <span :if={t.has_qgen} class="badge badge-primary badge-outline badge-sm">随机出题</span>
+            <span :if={!t.has_qgen} class="badge badge-ghost badge-sm">
+              {length(t.questions)} 题
+            </span>
+          </:col>
+          <:action :let={t}>
+            <.button
+              id={"edit-#{t.id}"}
+              phx-click="open_edit"
+              phx-value-id={t.id}
+              variant="text"
+              size="sm"
+            >
+              编辑
+            </.button>
+            <.button
+              id={"delete-#{t.id}"}
+              phx-click="delete"
+              phx-value-id={t.id}
+              data-confirm={"确定要删除「#{t.name}」吗？对应的知识图谱节点会一并删除。"}
+              variant="text"
+              size="sm"
+              status="danger"
+            >
+              删除
+            </.button>
+          </:action>
+        </.table>
       </div>
 
       <%!-- 新建/编辑 drawer --%>
@@ -318,7 +307,9 @@ defmodule EduBaseWeb.Admin.MathLive.Index do
             <.button
               id="close-technique-drawer"
               phx-click="close_drawer"
-              class="btn btn-ghost btn-sm btn-circle"
+              variant="text"
+              size="sm"
+              circle
               aria-label="关闭"
             >
               <.icon name="hero-x-mark" class="size-5" />
@@ -376,7 +367,7 @@ defmodule EduBaseWeb.Admin.MathLive.Index do
               />
               <div class="flex gap-3 pt-2">
                 <.button variant="primary" phx-disable-with="保存中..." class="flex-1">保存</.button>
-                <button type="button" phx-click="close_drawer" class="btn">取消</button>
+                <.button type="button" phx-click="close_drawer">取消</.button>
               </div>
             </.form>
           </div>

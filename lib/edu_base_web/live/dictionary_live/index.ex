@@ -140,12 +140,12 @@ defmodule EduBaseWeb.DictionaryLive.Index do
               class="w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-base-content/40"
               id="dict-search-input"
             />
-            <.button
-              class="btn btn-lg rounded-full border-0 bg-sky-600 px-6 text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
+            <button
+              class="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-sky-600 px-6 text-sm text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
               phx-disable-with="查询中…"
             >
               查词
-            </.button>
+            </button>
           </div>
         </.form>
 
@@ -230,17 +230,20 @@ defmodule EduBaseWeb.DictionaryLive.Index do
                       </span>
                       <span class="truncate text-sm text-base-content/70">{word.definition}</span>
                     </button>
-                    <button
+                    <.button
                       type="button"
                       id={"speak-zh-#{word.id}"}
                       phx-hook="Speak"
                       data-text={word.word}
                       data-lang="zh-CN"
                       aria-label={"朗读「#{word.word}」"}
-                      class="btn btn-ghost btn-sm btn-circle mx-2 shrink-0 text-base-content/40 hover:text-primary"
+                      variant="text"
+                      size="sm"
+                      circle
+                      class="mx-2 shrink-0 text-base-content/40 hover:text-primary"
                     >
                       <.icon name="hero-speaker-wave" class="size-4" />
-                    </button>
+                    </.button>
                   </li>
                 </ul>
               </div>

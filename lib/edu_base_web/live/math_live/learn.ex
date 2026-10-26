@@ -137,17 +137,21 @@ defmodule EduBaseWeb.MathLive.Learn do
       </section>
 
       <div class="mt-8 flex flex-wrap gap-3" id="learn-actions">
-        <.link navigate={~p"/math/#{@technique.code}/practice"} class="btn btn-primary">
+        <.button navigate={~p"/math/#{@technique.code}/practice"} variant="primary">
           开始练习{if @technique.has_qgen, do: "（每轮 8 题·随机）", else: "（#{length(@technique.questions)} 题）"}
-        </.link>
-        <.link
+        </.button>
+        <.button
           :if={@entry.status != :mastered}
           navigate={~p"/math/#{@technique.code}/practice?#{%{mode: "gate"}}"}
-          class="btn btn-outline btn-primary"
+          variant="outline"
+          status="primary"
         >
           通关测试
-        </.link>
-        <span :if={@entry.status == :mastered} class="btn btn-success btn-outline pointer-events-none">
+        </.button>
+        <span
+          :if={@entry.status == :mastered}
+          class="pointer-events-none inline-flex h-8 shrink-0 select-none items-center justify-center gap-1.5 rounded-sm border border-success/60 bg-transparent px-4 text-sm text-success"
+        >
           已掌握 ✓
         </span>
       </div>

@@ -46,7 +46,7 @@ defmodule EduBaseWeb.MathLive.Review do
         class="mt-8 rounded-2xl border border-base-300 bg-base-100 p-8 text-center"
       >
         <p class="text-base-content/60">登录后，做错的题目会自动记入薄弱点，方便集中攻克。</p>
-        <.link navigate={~p"/users/log-in"} class="btn btn-primary btn-sm mt-4">去登录</.link>
+        <.button navigate={~p"/users/log-in"} variant="primary" size="sm" class="mt-4">去登录</.button>
       </div>
 
       <div
@@ -55,7 +55,7 @@ defmodule EduBaseWeb.MathLive.Review do
         id="weak-empty"
       >
         <p class="text-lg">🎉 暂时没有薄弱点，继续保持！</p>
-        <.link navigate={~p"/math"} class="btn btn-primary btn-sm mt-4">回学习路径</.link>
+        <.button navigate={~p"/math"} variant="primary" size="sm" class="mt-4">回学习路径</.button>
       </div>
 
       <div class="mt-6 grid gap-4 sm:grid-cols-2" id="weak-list">
@@ -71,10 +71,10 @@ defmodule EduBaseWeb.MathLive.Review do
           <p class="mt-1 text-[13px] text-[#6b7280]">{t.stage} · {t.grade}</p>
           <p class="mt-2 line-clamp-2 text-sm text-[#6b7280]">{t.summary}</p>
           <div class="mt-4 flex gap-2">
-            <.link navigate={~p"/math/#{t.code}/practice"} class="btn btn-primary btn-sm">
+            <.button navigate={~p"/math/#{t.code}/practice"} variant="primary" size="sm">
               去练习
-            </.link>
-            <.link navigate={~p"/math/#{t.code}"} class="btn btn-ghost btn-sm">看讲解</.link>
+            </.button>
+            <.button navigate={~p"/math/#{t.code}"} variant="text" size="sm">看讲解</.button>
           </div>
         </div>
       </div>

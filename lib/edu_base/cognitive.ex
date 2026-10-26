@@ -276,5 +276,18 @@ defmodule EduBase.Cognitive do
     end
   end
 
+  defp resolve_payload("article", ref_key) do
+    with {id, ""} <- Integer.parse(ref_key),
+         %EduBase.Articles.Article{} = article <- Repo.get(EduBase.Articles.Article, id) do
+      %{
+        "title" => article.title,
+        "subject" => article.subject,
+        "summary" => article.summary
+      }
+    else
+      _ -> nil
+    end
+  end
+
   defp resolve_payload(_type, _ref_key), do: nil
 end

@@ -64,6 +64,12 @@ defmodule EduBaseWeb.HomeLive do
           description="小初高核心解题技巧：口诀、步骤、分层题库逐级通关"
           href={~p"/math"}
         />
+        <.tool_card
+          icon="hero-document-text"
+          title="文章阅读"
+          description="分学科阅读材料 · 支持加入学习与默写练习"
+          href={~p"/articles"}
+        />
         <%= if @current_scope && @current_scope.user do %>
           <.tool_card
             icon="hero-arrow-path"

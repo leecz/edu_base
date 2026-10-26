@@ -184,14 +184,15 @@ defmodule EduBaseWeb.EnglishpodLive.Show do
 
       <div :if={@book} class="mx-auto w-full">
         <div class="flex flex-wrap items-center gap-3">
-          <button
+          <.button
             type="button"
             id="sidebar-toggle"
             phx-click="toggle_sidebar"
-            class="btn btn-outline btn-sm"
+            variant="outline"
+            size="sm"
           >
             <.icon name="hero-bars-3" class="size-4" /> 节目列表
-          </button>
+          </.button>
           <span class={["text-sm font-semibold", accent(@book.key).text]}>
             <.icon name="hero-microphone" class="size-4 align-[-2px]" /> EnglishPod 365
           </span>
@@ -211,40 +212,40 @@ defmodule EduBaseWeb.EnglishpodLive.Show do
           >
             <div class="mb-3 flex items-center justify-between lg:hidden">
               <span class="font-semibold">EnglishPod 365</span>
-              <button
+              <.button
                 type="button"
                 id="sidebar-close"
                 phx-click="toggle_sidebar"
                 aria-label="收起节目列表"
-                class="btn btn-ghost btn-sm btn-circle"
+                variant="text"
+                size="sm"
+                circle
               >
                 <.icon name="hero-x-mark" class="size-5" />
-              </button>
+              </.button>
             </div>
 
             <div class="mb-2 flex gap-1 px-1" id="group-mode-switch">
-              <button
+              <.button
                 type="button"
                 phx-click="set_group_mode"
                 phx-value-mode="order"
-                class={[
-                  "btn btn-xs flex-1",
-                  if(@group_mode == "order", do: "btn-primary", else: "btn-ghost")
-                ]}
+                size="xs"
+                class="flex-1"
+                variant={if(@group_mode == "order", do: "primary", else: "text")}
               >
                 按顺序
-              </button>
-              <button
+              </.button>
+              <.button
                 type="button"
                 phx-click="set_group_mode"
                 phx-value-mode="category"
-                class={[
-                  "btn btn-xs flex-1",
-                  if(@group_mode == "category", do: "btn-primary", else: "btn-ghost")
-                ]}
+                size="xs"
+                class="flex-1"
+                variant={if(@group_mode == "category", do: "primary", else: "text")}
               >
                 按分类
-              </button>
+              </.button>
             </div>
 
             <.form
@@ -325,19 +326,21 @@ defmodule EduBaseWeb.EnglishpodLive.Show do
             >
               <:controls>
                 <div class="ml-auto flex items-center gap-1" role="tablist">
-                  <button type="button" data-tab="transcript" class="btn btn-primary btn-xs">全文</button>
-                  <button
+                  <.button type="button" data-tab="transcript" variant="primary" size="xs">全文</.button>
+                  <.button
                     :if={@episode.dialogue != []}
                     type="button"
                     data-tab="dialogue"
-                    class="btn btn-ghost btn-xs"
-                  >对话</button>
-                  <button
+                    variant="text"
+                    size="xs"
+                  >对话</.button>
+                  <.button
                     :if={@episode.vocab != []}
                     type="button"
                     data-tab="vocab"
-                    class="btn btn-ghost btn-xs"
-                  >词汇</button>
+                    variant="text"
+                    size="xs"
+                  >词汇</.button>
                 </div>
               </:controls>
 
@@ -380,14 +383,17 @@ defmodule EduBaseWeb.EnglishpodLive.Show do
                         :for={item <- items}
                         class="flex items-baseline gap-3 border-b border-base-200 px-4 py-3 last:border-b-0"
                       >
-                        <button
+                        <.button
                           type="button"
                           data-speak={item["term"]}
                           aria-label="朗读该词汇"
-                          class="btn btn-ghost btn-xs btn-circle shrink-0 self-center"
+                          variant="text"
+                          size="xs"
+                          circle
+                          class="self-center"
                         >
                           <.icon name="hero-speaker-wave" class="size-4" />
-                        </button>
+                        </.button>
                         <span class="shrink-0 font-semibold">{item["term"]}</span>
                         <span :if={item["pos"]} class="shrink-0 text-xs italic text-base-content/45">
                           {item["pos"]}

@@ -97,30 +97,32 @@ defmodule EduBaseWeb.CoursesLive.Components do
           class="w-full"
         ></audio>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <button
+          <.button
             :if={@audio_url == nil}
             type="button"
             id="play-all"
             data-play-all
-            class="btn btn-primary btn-sm"
+            variant="primary"
+            size="sm"
           >
             <.icon name="hero-play" class="size-4" /> 全文朗读
-          </button>
-          <button
+          </.button>
+          <.button
             :if={@show_translation}
             type="button"
             id="toggle-translation"
             data-toggle-cn
-            class="btn btn-outline btn-sm"
+            variant="outline"
+            size="sm"
           >
             隐藏译文
-          </button>
-          <button type="button" id="toggle-loop" data-toggle-loop class="btn btn-outline btn-sm">
+          </.button>
+          <.button type="button" id="toggle-loop" data-toggle-loop variant="outline" size="sm">
             单句循环
-          </button>
-          <button type="button" id="toggle-speed" data-speed class="btn btn-outline btn-sm w-16">
+          </.button>
+          <.button type="button" id="toggle-speed" data-speed variant="outline" size="sm" class="w-16">
             1x
-          </button>
+          </.button>
           <span data-progress class="text-xs tabular-nums text-base-content/50">
             0 / {length(@sentences)}
           </span>
@@ -134,6 +136,14 @@ defmodule EduBaseWeb.CoursesLive.Components do
       <script :type={Phoenix.LiveView.ColocatedHook} name=".SentencePlayer">
         export default {
           mounted() {
+            // .button 组件形态类：primary（填充）/ outline（描边）/ text（文字按钮）
+            this.PRIMARY_CLS = ["bg-primary", "text-primary-content", "hover:bg-primary/85", "active:bg-primary"]
+            this.OUTLINE_CLS = ["border", "border-base-300", "bg-transparent", "text-base-content", "hover:bg-base-200/60"]
+            this.TEXT_CLS = ["text-base-content/70", "hover:bg-base-200/70", "hover:text-base-content"]
+            this.swapClasses = (el, from, to) => {
+              el.classList.remove(...from)
+              el.classList.add(...to)
+            }
             this.audio = this.el.querySelector("audio")
             this.sentences = JSON.parse(this.el.dataset.sentences || "[]")
             this.items = [...this.el.querySelectorAll("[data-idx]")]
@@ -181,8 +191,7 @@ defmodule EduBaseWeb.CoursesLive.Components do
             const loopBtn = this.el.querySelector("[data-toggle-loop]")
             loopBtn.addEventListener("click", () => {
               this.loop = !this.loop
-              loopBtn.classList.toggle("btn-primary", this.loop)
-              loopBtn.classList.toggle("btn-outline", !this.loop)
+              this.swapClasses(loopBtn, this.loop ? this.OUTLINE_CLS : this.PRIMARY_CLS, this.loop ? this.PRIMARY_CLS : this.OUTLINE_CLS)
             })
 
             const speedBtn = this.el.querySelector("[data-speed]")
@@ -221,8 +230,7 @@ defmodule EduBaseWeb.CoursesLive.Components do
               btn.addEventListener("click", () => {
                 tabs.forEach((b) => {
                   const on = b === btn
-                  b.classList.toggle("btn-primary", on)
-                  b.classList.toggle("btn-ghost", !on)
+                  this.swapClasses(b, on ? this.TEXT_CLS : this.PRIMARY_CLS, on ? this.PRIMARY_CLS : this.TEXT_CLS)
                 })
                 panels.forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== btn.dataset.tab))
               })

@@ -130,12 +130,12 @@ defmodule EduBaseWeb.PoetryLive.Index do
                 class="w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-base-content/40"
                 id="poetry-search-input"
               />
-              <.button
-                class="btn btn-lg rounded-full border-0 bg-sky-600 px-6 text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
+              <button
                 phx-disable-with="搜索中…"
+                class="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-sky-600 px-6 text-sm text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
               >
                 搜索
-              </.button>
+              </button>
             </div>
             <div class="mt-3 flex items-center gap-5 px-1">
               <label class="flex cursor-pointer items-center gap-1.5 text-sm text-base-content/70">
@@ -200,16 +200,17 @@ defmodule EduBaseWeb.PoetryLive.Index do
 
               <div class="flex w-full items-center justify-between gap-2 pt-2 lg:col-start-1 lg:row-start-2">
                 <div>
-                  <button
+                  <.button
                     :if={length(@results) < @total}
                     type="button"
                     id="load-more"
                     phx-click="load_more"
                     phx-disable-with="加载中…"
-                    class="btn btn-outline btn-sm"
+                    variant="outline"
+                    size="sm"
                   >
                     加载更多
-                  </button>
+                  </.button>
                 </div>
                 <p class="text-sm text-base-content/50">
                   已显示 {length(@results)} / {@total} 条
@@ -232,15 +233,17 @@ defmodule EduBaseWeb.PoetryLive.Index do
             </div>
         <% end %>
 
-        <button
+        <.button
           type="button"
           id="back-to-top"
           phx-hook=".BackToTop"
           aria-label="返回顶部"
-          class="btn btn-circle btn-primary fixed right-6 bottom-6 z-40 shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+          variant="primary"
+          circle
+          class="fixed right-6 bottom-6 z-40 shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
         >
           <.icon name="hero-arrow-up" class="w-5 h-5" />
-        </button>
+        </.button>
         <script :type={Phoenix.LiveView.ColocatedHook} name=".BackToTop">
           export default {
             mounted() {
@@ -299,24 +302,29 @@ defmodule EduBaseWeb.PoetryLive.Index do
         </div>
         <div class="ml-auto flex shrink-0 items-center gap-1">
           <.learn_button type="poem" ref_key={@poem.digest} learned={@learned} />
-          <button
+          <.button
             :if={@poem.pinyin}
             type="button"
             id="toggle-pinyin"
             phx-click="toggle_pinyin"
-            class="btn btn-sm btn-ghost text-base-content/60"
+            variant="text"
+            size="sm"
+            class="text-base-content/60"
           >
             {if(@show_pinyin, do: "隐藏拼音", else: "显示拼音")}
-          </button>
-          <button
+          </.button>
+          <.button
             type="button"
             id="close-poem-detail"
             phx-click="close_poem"
             aria-label="关闭详情"
-            class="btn btn-sm btn-ghost btn-circle text-base-content/60"
+            variant="text"
+            size="sm"
+            circle
+            class="text-base-content/60"
           >
             <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
+          </.button>
         </div>
       </div>
 

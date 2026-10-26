@@ -158,30 +158,33 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
             id="run-seed"
             phx-click="run_seed"
             data-confirm="重新执行种子数据（幂等 upsert），确认继续？"
-            class="btn btn-outline btn-sm"
+            variant="outline"
+            size="sm"
           >
             <.icon name="hero-arrow-path" class="size-4" /> 重新播种
           </.button>
-          <.button id="new-node" phx-click="new_node" class="btn btn-primary btn-sm">
+          <.button id="new-node" phx-click="new_node" variant="primary" size="sm">
             <.icon name="hero-plus" class="size-4" /> 新建知识点
           </.button>
         </:actions>
       </.header>
 
       <div class="mt-6 flex gap-2" id="subject-filter">
-        <.link
+        <.button
           patch={~p"/admin/knowledge"}
-          class={["btn btn-sm", @subject == nil && "btn-primary", @subject && "btn-outline"]}
+          size="sm"
+          variant={if(@subject == nil, do: "primary", else: "outline")}
         >
           全部
-        </.link>
-        <.link
+        </.button>
+        <.button
           :for={{key, label} <- @subjects}
           patch={~p"/admin/knowledge?#{%{subject: key}}"}
-          class={["btn btn-sm", @subject == key && "btn-primary", @subject != key && "btn-outline"]}
+          size="sm"
+          variant={if(@subject == key, do: "primary", else: "outline")}
         >
           {label}
-        </.link>
+        </.button>
       </div>
 
       <.drawer
@@ -214,83 +217,71 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Index do
           <.input field={@node_form[:summary]} type="textarea" label="概要" rows="3" />
         </.form>
         <:footer>
-          <button type="button" phx-click="cancel_form" class="btn btn-ghost btn-sm">取消</button>
-          <button
+          <.button type="button" phx-click="cancel_form" variant="text" size="sm">取消</.button>
+          <.button
             type="submit"
             form="node-form"
-            class="btn btn-primary btn-sm"
+            variant="primary"
+            size="sm"
             phx-disable-with="保存中…"
           >
             保存
-          </button>
+          </.button>
         </:footer>
       </.drawer>
 
-      <div class="mt-6 overflow-x-auto">
-        <table class="table w-full" id="nodes-table">
-          <thead>
-            <tr>
-              <th>名称</th>
-              <th>学科</th>
-              <th>编码</th>
-              <th>认知层级</th>
-              <th>挂载</th>
-              <th>先修边</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :if={@rows == []}>
-              <td colspan="7" class="py-8 text-center text-base-content/50">
-                还没有知识点，点击「新建知识点」或「重新播种」
-              </td>
-            </tr>
-            <tr :for={%{node: node, links: links, edges: edges} <- @rows} id={"node-#{node.id}"}>
-              <td>
-                <.link navigate={~p"/admin/knowledge/#{node.id}"} class="font-medium link-hover">
-                  {node.name}
-                </.link>
-                <p
-                  :if={node.summary}
-                  class="mt-0.5 line-clamp-1 max-w-xs text-xs text-base-content/50"
-                >
-                  {node.summary}
-                </p>
-              </td>
-              <td><span class="badge badge-ghost badge-sm">{subject_label(node.subject)}</span></td>
-              <td class="font-mono text-xs">{node.code}</td>
-              <td class="text-sm">{bloom_label(node.bloom_level)}</td>
-              <td class="tabular-nums">{links}</td>
-              <td class="tabular-nums">{edges}</td>
-              <td class="space-x-1 whitespace-nowrap">
-                <.link
-                  navigate={~p"/admin/knowledge/#{node.id}"}
-                  id={"manage-#{node.id}"}
-                  class="btn btn-ghost btn-xs"
-                >
-                  管理
-                </.link>
-                <.button
-                  id={"edit-#{node.id}"}
-                  phx-click="edit_node"
-                  phx-value-id={node.id}
-                  class="btn btn-ghost btn-xs"
-                >
-                  编辑
-                </.button>
-                <.button
-                  id={"delete-#{node.id}"}
-                  phx-click="delete_node"
-                  phx-value-id={node.id}
-                  data-confirm={"确定删除「#{node.name}」？其挂载与先修边会一并删除。"}
-                  class="btn btn-ghost btn-xs text-error"
-                >
-                  删除
-                </.button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="mt-6">
+        <.table id="nodes-table" rows={@rows} row_id={fn %{node: n} -> "node-#{n.id}" end}>
+          <:col :let={%{node: node}} label="名称">
+            <.link navigate={~p"/admin/knowledge/#{node.id}"} class="font-medium link-hover">
+              {node.name}
+            </.link>
+            <p
+              :if={node.summary}
+              class="mt-0.5 line-clamp-1 max-w-xs text-xs text-base-content/50"
+            >
+              {node.summary}
+            </p>
+          </:col>
+          <:col :let={%{node: node}} label="学科">
+            <span class="badge badge-ghost badge-sm">{subject_label(node.subject)}</span>
+          </:col>
+          <:col :let={%{node: node}} label="编码" class="font-mono text-xs">{node.code}</:col>
+          <:col :let={%{node: node}} label="认知层级">{bloom_label(node.bloom_level)}</:col>
+          <:col :let={%{links: links}} label="挂载" class="tabular-nums">{links}</:col>
+          <:col :let={%{edges: edges}} label="先修边" class="tabular-nums">{edges}</:col>
+          <:action :let={%{node: node}}>
+            <.button
+              navigate={~p"/admin/knowledge/#{node.id}"}
+              id={"manage-#{node.id}"}
+              variant="text"
+              size="xs"
+            >
+              管理
+            </.button>
+            <.button
+              id={"edit-#{node.id}"}
+              phx-click="edit_node"
+              phx-value-id={node.id}
+              variant="text"
+              size="xs"
+            >
+              编辑
+            </.button>
+            <.button
+              id={"delete-#{node.id}"}
+              phx-click="delete_node"
+              phx-value-id={node.id}
+              data-confirm={"确定删除「#{node.name}」？其挂载与先修边会一并删除。"}
+              variant="text"
+              size="xs"
+              status="danger"
+            >
+              删除
+            </.button>
+          </:action>
+          <:empty>还没有知识点，点击「新建知识点」或「重新播种」</:empty>
+        </.table>
       </div>
     </div>
     """

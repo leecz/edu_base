@@ -58,14 +58,15 @@ defmodule EduBaseWeb.LearningLive.Index do
             </span>
           </:subtitle>
           <:actions>
-            <.link
+            <.button
               :if={@due_count > 0}
               navigate={~p"/review"}
               id="go-review"
-              class="btn btn-primary btn-sm"
+              variant="primary"
+              size="sm"
             >
               <.icon name="hero-arrow-path" class="size-4" /> 去复习（{@due_count}）
-            </.link>
+            </.button>
           </:actions>
         </.header>
 
@@ -76,10 +77,10 @@ defmodule EduBaseWeb.LearningLive.Index do
             在词典、诗词或课文页点击「加入学习」，内容会出现在这里并进入复习队列
           </p>
           <div class="mt-6 flex flex-wrap justify-center gap-3">
-            <.link navigate={~p"/dictionary/cn"} class="btn btn-outline btn-sm">中文词典</.link>
-            <.link navigate={~p"/dictionary/en"} class="btn btn-outline btn-sm">英文词典</.link>
-            <.link navigate={~p"/poetry"} class="btn btn-outline btn-sm">诗词</.link>
-            <.link navigate={~p"/courses"} class="btn btn-outline btn-sm">新概念英语</.link>
+            <.button navigate={~p"/dictionary/cn"} variant="outline" size="sm">中文词典</.button>
+            <.button navigate={~p"/dictionary/en"} variant="outline" size="sm">英文词典</.button>
+            <.button navigate={~p"/poetry"} variant="outline" size="sm">诗词</.button>
+            <.button navigate={~p"/courses"} variant="outline" size="sm">新概念英语</.button>
           </div>
         </div>
 
@@ -117,7 +118,7 @@ defmodule EduBaseWeb.LearningLive.Index do
                     {item_subtitle(item)}
                   </p>
                 </div>
-                <button
+                <.button
                   type="button"
                   id={"remove-item-#{item.id}"}
                   phx-click="remove_item"
@@ -125,10 +126,13 @@ defmodule EduBaseWeb.LearningLive.Index do
                   phx-value-ref_key={item.ref_key}
                   data-confirm="确定把「#{item_title(item)}」移出学习？记忆进度会一并删除。"
                   aria-label={"移出学习：#{item_title(item)}"}
-                  class="btn btn-ghost btn-xs btn-circle ml-auto shrink-0 text-base-content/40 hover:text-error"
+                  variant="text"
+                  size="xs"
+                  circle
+                  class="ml-auto text-base-content/40 hover:text-error"
                 >
                   <.icon name="hero-x-mark" class="size-4" />
-                </button>
+                </.button>
               </div>
 
               <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/55">

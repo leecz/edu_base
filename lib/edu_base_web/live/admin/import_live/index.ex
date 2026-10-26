@@ -43,44 +43,32 @@ defmodule EduBaseWeb.Admin.ImportLive.Index do
         </:subtitle>
       </.header>
 
-      <div class="mt-8 overflow-x-auto">
-        <table class="table w-full" id="import-runs-table">
-          <thead>
-            <tr>
-              <th>数据集</th>
-              <th>状态</th>
-              <th>条数</th>
-              <th>耗时</th>
-              <th>来源 hash</th>
-              <th>时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :if={@runs == []}>
-              <td colspan="6" class="text-center text-base-content/50 py-8">还没有导入记录</td>
-            </tr>
-            <tr :for={run <- @runs} id={"import-run-#{run.id}"}>
-              <td>{Map.get(@dataset_names, run.dataset, run.dataset)}</td>
-              <td>
-                <span class={[
-                  "badge",
-                  if(run.status == "success", do: "badge-success", else: "badge-error")
-                ]}>
-                  {if run.status == "success", do: "成功", else: "失败"}
-                </span>
-                <p :if={run.error} class="mt-1 text-xs text-error max-w-xs truncate" title={run.error}>
-                  {run.error}
-                </p>
-              </td>
-              <td>{run.records_count}</td>
-              <td>{run.duration_ms}ms</td>
-              <td class="font-mono text-xs">
-                {run.source_hash && String.slice(run.source_hash, 0, 8)}
-              </td>
-              <td>{Calendar.strftime(run.inserted_at, "%Y-%m-%d %H:%M:%S")}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="mt-8">
+        <.table id="import-runs-table" rows={@runs} row_id={fn r -> "import-run-#{r.id}" end}>
+          <:col :let={run} label="数据集">
+            {Map.get(@dataset_names, run.dataset, run.dataset)}
+          </:col>
+          <:col :let={run} label="状态">
+            <span class={[
+              "badge",
+              if(run.status == "success", do: "badge-success", else: "badge-error")
+            ]}>
+              {if run.status == "success", do: "成功", else: "失败"}
+            </span>
+            <p :if={run.error} class="mt-1 max-w-xs truncate text-xs text-error" title={run.error}>
+              {run.error}
+            </p>
+          </:col>
+          <:col :let={run} label="条数">{run.records_count}</:col>
+          <:col :let={run} label="耗时">{run.duration_ms}ms</:col>
+          <:col :let={run} label="来源 hash" class="font-mono text-xs">
+            {run.source_hash && String.slice(run.source_hash, 0, 8)}
+          </:col>
+          <:col :let={run} label="时间">
+            {Calendar.strftime(run.inserted_at, "%Y-%m-%d %H:%M:%S")}
+          </:col>
+          <:empty>还没有导入记录</:empty>
+        </.table>
       </div>
     </div>
     """

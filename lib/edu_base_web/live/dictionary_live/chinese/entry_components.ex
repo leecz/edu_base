@@ -35,17 +35,20 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
         <% end %>
         <div class="mt-3 text-xl text-base-content/70">{@char.pinyin}</div>
         <div class="mt-2 flex items-center justify-center gap-1">
-          <button
+          <.button
             type="button"
             id={"speak-char-#{@char.char}"}
             phx-hook="Speak"
             data-text={@char.char}
             data-lang="zh-CN"
             aria-label={"朗读「#{@char.char}」"}
-            class="btn btn-ghost btn-sm btn-circle text-base-content/50 hover:text-primary"
+            variant="text"
+            size="sm"
+            circle
+            class="text-base-content/50 hover:text-primary"
           >
             <.icon name="hero-speaker-wave" class="size-5" />
-          </button>
+          </.button>
           <.learn_button type="chinese_char" ref_key={@char.char} learned={@learned} />
         </div>
       </div>
@@ -181,17 +184,20 @@ defmodule EduBaseWeb.DictionaryLive.Chinese.EntryComponents do
           <% end %>
         </h1>
         <span :if={Word.idiom?(@word)} class="badge badge-outline">成语</span>
-        <button
+        <.button
           type="button"
           id={"speak-word-#{@word.id}"}
           phx-hook="Speak"
           data-text={@word.word}
           data-lang="zh-CN"
           aria-label={"朗读「#{@word.word}」"}
-          class="btn btn-ghost btn-sm btn-circle self-center text-base-content/50 hover:text-primary"
+          variant="text"
+          size="sm"
+          circle
+          class="self-center text-base-content/50 hover:text-primary"
         >
           <.icon name="hero-speaker-wave" class="size-5" />
-        </button>
+        </.button>
         <.learn_button type="chinese_word" ref_key={@word.word} learned={@learned} />
       </div>
       <div :if={@word.pinyin} class="mt-2 text-xl text-base-content/70">{@word.pinyin}</div>

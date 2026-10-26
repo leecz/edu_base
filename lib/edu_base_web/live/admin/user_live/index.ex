@@ -28,57 +28,46 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
 
       <div class="mt-8">
         <h2 class="text-lg font-semibold">全部账号</h2>
-        <div class="mt-4 overflow-x-auto">
-          <table class="table w-full" id="users-table">
-            <thead>
-              <tr>
-                <th>用户名</th>
-                <th>昵称</th>
-                <th>角色</th>
-                <th>状态</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr :for={user <- @users} id={"user-#{user.id}"}>
-                <td class="font-medium">{user.username}</td>
-                <td>{user.display_name}</td>
-                <td>{if User.admin?(user), do: "管理员", else: "孩子"}</td>
-                <td>
-                  <span class={[
-                    "badge",
-                    if(user.active, do: "badge-success", else: "badge-ghost")
-                  ]}>
-                    {if user.active, do: "正常", else: "已停用"}
-                  </span>
-                </td>
-                <td class="space-x-2">
-                  <.button
-                    id={"reset-password-#{user.id}"}
-                    phx-click="reset_password"
-                    phx-value-id={user.id}
-                    data-confirm={"确定要重置 #{user.username} 的密码吗？其所有登录状态将失效。"}
-                  >
-                    重置密码
-                  </.button>
-                  <.button
-                    :if={user.id != @current_scope.user.id}
-                    id={"toggle-active-#{user.id}"}
-                    phx-click="toggle_active"
-                    phx-value-id={user.id}
-                    data-confirm={
-                      if(user.active,
-                        do: "确定要停用 #{user.username} 吗？其将立即无法登录。",
-                        else: "确定要启用 #{user.username} 吗？"
-                      )
-                    }
-                  >
-                    {if user.active, do: "停用", else: "启用"}
-                  </.button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="mt-4">
+          <.table id="users-table" rows={@users} row_id={fn user -> "user-#{user.id}" end}>
+            <:col :let={user} label="用户名" class="font-medium">{user.username}</:col>
+            <:col :let={user} label="昵称">{user.display_name}</:col>
+            <:col :let={user} label="角色">
+              {if User.admin?(user), do: "管理员", else: "孩子"}
+            </:col>
+            <:col :let={user} label="状态">
+              <span class={[
+                "badge",
+                if(user.active, do: "badge-success", else: "badge-ghost")
+              ]}>
+                {if user.active, do: "正常", else: "已停用"}
+              </span>
+            </:col>
+            <:action :let={user}>
+              <.button
+                id={"reset-password-#{user.id}"}
+                phx-click="reset_password"
+                phx-value-id={user.id}
+                data-confirm={"确定要重置 #{user.username} 的密码吗？其所有登录状态将失效。"}
+              >
+                重置密码
+              </.button>
+              <.button
+                :if={user.id != @current_scope.user.id}
+                id={"toggle-active-#{user.id}"}
+                phx-click="toggle_active"
+                phx-value-id={user.id}
+                data-confirm={
+                  if(user.active,
+                    do: "确定要停用 #{user.username} 吗？其将立即无法登录。",
+                    else: "确定要启用 #{user.username} 吗？"
+                  )
+                }
+              >
+                {if user.active, do: "停用", else: "启用"}
+              </.button>
+            </:action>
+          </.table>
         </div>
       </div>
 
@@ -112,7 +101,9 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
             <.button
               id="close-create-drawer"
               phx-click="close_drawer"
-              class="btn btn-ghost btn-sm btn-circle"
+              variant="text"
+              size="sm"
+              circle
               aria-label="关闭"
             >
               <.icon name="hero-x-mark" class="size-5" />
@@ -142,7 +133,7 @@ defmodule EduBaseWeb.Admin.UserLive.Index do
                 <.button variant="primary" phx-disable-with="创建中..." class="flex-1">
                   创建并生成密码
                 </.button>
-                <button type="button" phx-click="close_drawer" class="btn">取消</button>
+                <.button type="button" phx-click="close_drawer">取消</.button>
               </div>
             </.form>
           </div>

@@ -104,9 +104,9 @@ defmodule EduBaseWeb.MathLive.Progress do
       </section>
 
       <div :if={@weak_count > 0} class="mt-8">
-        <.link navigate={~p"/math/review"} class="btn btn-warning btn-outline btn-sm">
+        <.button navigate={~p"/math/review"} variant="outline" status="warning" size="sm">
           去复习 {@weak_count} 个薄弱点 →
-        </.link>
+        </.button>
       </div>
     </Layouts.app>
     """

@@ -24,7 +24,7 @@ defmodule EduBaseWeb.DictionaryLive.English.EntryComponents do
           <h2 class="text-2xl font-semibold">{@word.word}</h2>
           <p :if={@word.phonetic} class="mt-1 text-base-content/60">/{@word.phonetic}/</p>
         </div>
-        <button
+        <.button
           type="button"
           id={"speak-en-#{@word.id}"}
           phx-hook="Speak"
@@ -32,20 +32,26 @@ defmodule EduBaseWeb.DictionaryLive.English.EntryComponents do
           data-lang="en-US"
           data-voice="youdao"
           aria-label={"朗读 #{@word.word}"}
-          class="btn btn-ghost btn-sm btn-circle shrink-0 text-base-content/50 hover:text-primary"
+          variant="text"
+          size="sm"
+          circle
+          class="shrink-0 text-base-content/50 hover:text-primary"
         >
           <.icon name="hero-speaker-wave" class="size-5" />
-        </button>
+        </.button>
         <.learn_button type="english_word" ref_key={@word.word} learned={@learned} />
-        <button
+        <.button
           type="button"
           id="close-en-detail"
           phx-click="close_entry"
           aria-label="关闭详情"
-          class="ml-auto btn btn-sm btn-ghost btn-circle shrink-0 text-base-content/60"
+          variant="text"
+          size="sm"
+          circle
+          class="ml-auto shrink-0 text-base-content/60"
         >
           <.icon name="hero-x-mark" class="w-5 h-5" />
-        </button>
+        </.button>
       </div>
 
       <div :if={labels(@word) != []} class="mt-3 flex flex-wrap gap-2">

@@ -196,7 +196,11 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
                   id={"remove-edge-#{edge.id}"}
                   phx-click="remove_edge"
                   phx-value-id={edge.id}
-                  class="btn btn-ghost btn-xs btn-circle ml-auto text-error"
+                  variant="text"
+                  size="xs"
+                  circle
+                  status="danger"
+                  class="ml-auto"
                   aria-label="删除先修关系"
                 >
                   <.icon name="hero-x-mark" class="size-4" />
@@ -226,7 +230,11 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
                   id={"remove-edge-#{edge.id}"}
                   phx-click="remove_edge"
                   phx-value-id={edge.id}
-                  class="btn btn-ghost btn-xs btn-circle ml-auto text-error"
+                  variant="text"
+                  size="xs"
+                  circle
+                  status="danger"
+                  class="ml-auto"
                   aria-label="删除先修关系"
                 >
                   <.icon name="hero-x-mark" class="size-4" />
@@ -255,54 +263,41 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
             label="节点"
             options={[{"请选择…", ""}] ++ Enum.map(@candidates, &{&1.name, &1.id})}
           />
-          <button type="submit" class="btn btn-primary btn-sm" phx-disable-with="保存中…">
+          <.button type="submit" variant="primary" size="sm" phx-disable-with="保存中…">
             添加先修边
-          </button>
+          </.button>
         </.form>
       </section>
 
       <section class="mt-6 rounded-2xl border border-base-300 bg-base-100 p-6" id="links-card">
         <h2 class="font-semibold">学习项挂载（Q-Matrix）</h2>
 
-        <div class="mt-4 overflow-x-auto">
-          <table class="table w-full" id="links-table">
-            <thead>
-              <tr>
-                <th>类型</th>
-                <th>学习项</th>
-                <th>角色</th>
-                <th>权重</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr :if={@node.item_links == []}>
-                <td colspan="5" class="py-6 text-center text-base-content/50">还没有挂载</td>
-              </tr>
-              <tr :for={link <- @node.item_links} id={"link-#{link.id}"}>
-                <td>
-                  <span class="badge badge-ghost badge-sm">{item_type_label(link.item_type)}</span>
-                </td>
-                <td class="text-sm">
-                  {ref_label(link.item_type, link.item_ref_key)}
-                  <span class="ml-1 font-mono text-xs text-base-content/40">{link.item_ref_key}</span>
-                </td>
-                <td class="text-sm">{role_label(link.role)}</td>
-                <td class="tabular-nums text-sm">{link.weight}</td>
-                <td>
-                  <.button
-                    id={"remove-link-#{link.id}"}
-                    phx-click="remove_link"
-                    phx-value-id={link.id}
-                    data-confirm="确定删除该挂载？"
-                    class="btn btn-ghost btn-xs text-error"
-                  >
-                    删除
-                  </.button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="mt-4">
+          <.table id="links-table" rows={@node.item_links} row_id={fn l -> "link-#{l.id}" end}>
+            <:col :let={link} label="类型">
+              <span class="badge badge-ghost badge-sm">{item_type_label(link.item_type)}</span>
+            </:col>
+            <:col :let={link} label="学习项">
+              {ref_label(link.item_type, link.item_ref_key)}
+              <span class="ml-1 font-mono text-xs text-base-content/40">{link.item_ref_key}</span>
+            </:col>
+            <:col :let={link} label="角色">{role_label(link.role)}</:col>
+            <:col :let={link} label="权重" class="tabular-nums">{link.weight}</:col>
+            <:action :let={link}>
+              <.button
+                id={"remove-link-#{link.id}"}
+                phx-click="remove_link"
+                phx-value-id={link.id}
+                data-confirm="确定删除该挂载？"
+                variant="text"
+                size="xs"
+                status="danger"
+              >
+                删除
+              </.button>
+            </:action>
+            <:empty>还没有挂载</:empty>
+          </.table>
         </div>
 
         <.form
@@ -331,9 +326,9 @@ defmodule EduBaseWeb.Admin.KnowledgeLive.Show do
           />
           <.input field={@link_form[:weight]} type="text" label="权重（0.1 ~ 1.0）" />
           <div class="flex items-end">
-            <button type="submit" class="btn btn-primary btn-sm" phx-disable-with="保存中…">
+            <.button type="submit" variant="primary" size="sm" phx-disable-with="保存中…">
               添加挂载
-            </button>
+            </.button>
           </div>
         </.form>
       </section>

@@ -13,6 +13,7 @@ defmodule EduBaseWeb.Admin.Layouts do
   @menu [
     {"知识点图谱", "/admin/knowledge", "hero-squares-2x2",
      [Admin.KnowledgeLive.Index, Admin.KnowledgeLive.Show]},
+    {"文章管理", "/admin/articles", "hero-document-text", [Admin.ArticleLive.Index]},
     {"数学章节", "/admin/math", "hero-academic-cap", [Admin.MathLive.Index]},
     {"账号管理", "/admin/users", "hero-users", [Admin.UserLive.Index]},
     {"数据导入", "/admin/imports", "hero-arrow-down-tray", [Admin.ImportLive.Index]}

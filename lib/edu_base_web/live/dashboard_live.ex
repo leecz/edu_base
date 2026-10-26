@@ -79,9 +79,15 @@ defmodule EduBaseWeb.DashboardLive do
             >
               <span class="font-medium">{node.name}</span>
               <span class="text-xs text-base-content/55">掌握度 {round(score)}</span>
-              <.link navigate={~p"/review"} class="btn btn-xs btn-warning ml-auto">
+              <.button
+                navigate={~p"/review"}
+                variant="primary"
+                status="warning"
+                size="xs"
+                class="ml-auto"
+              >
                 去复习
-              </.link>
+              </.button>
             </li>
           </ul>
         </div>

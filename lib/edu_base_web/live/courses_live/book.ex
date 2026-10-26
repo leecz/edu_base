@@ -112,14 +112,15 @@ defmodule EduBaseWeb.CoursesLive.Book do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto w-full">
         <div class="flex flex-wrap items-center gap-3">
-          <button
+          <.button
             type="button"
             id="sidebar-toggle"
             phx-click="toggle_sidebar"
-            class="btn btn-outline btn-sm"
+            variant="outline"
+            size="sm"
           >
             <.icon name="hero-bars-3" class="size-4" /> 章节列表
-          </button>
+          </.button>
           <.link
             navigate={~p"/courses"}
             class="inline-flex items-center gap-1 text-sm text-base-content/60 transition-colors hover:text-primary"
@@ -143,15 +144,17 @@ defmodule EduBaseWeb.CoursesLive.Book do
           >
             <div class="mb-3 flex items-center justify-between lg:hidden">
               <span class="font-semibold">{@book.title}</span>
-              <button
+              <.button
                 type="button"
                 id="sidebar-close"
                 phx-click="toggle_sidebar"
                 aria-label="收起章节列表"
-                class="btn btn-ghost btn-sm btn-circle"
+                variant="text"
+                size="sm"
+                circle
               >
                 <.icon name="hero-x-mark" class="size-5" />
-              </button>
+              </.button>
             </div>
             <ol id="lesson-list" class="space-y-1">
               <li :for={lesson <- @lessons}>
@@ -199,27 +202,30 @@ defmodule EduBaseWeb.CoursesLive.Book do
                   {@book.subtitle} · {length(@lesson.sentences)} 句
                 </p>
               </div>
-              <.link
+              <.button
                 :if={@last_result}
                 navigate={~p"/study/sessions/#{@last_result.session.id}"}
                 id="last-result"
-                class="btn btn-ghost btn-sm shrink-0 text-base-content/60"
+                variant="text"
+                size="sm"
+                class="shrink-0 text-base-content/60"
               >
                 上次默写：对 {@last_result.stats.correct}/{@last_result.stats.attempts}
-              </.link>
+              </.button>
               <div class="ml-auto flex shrink-0 items-center gap-2">
                 <.learn_button
                   type="nce_lesson"
                   ref_key={to_string(@lesson.id)}
                   learned={@lesson_learned}
                 />
-                <.link
+                <.button
                   navigate={~p"/courses/#{@book.id}/lessons/#{@lesson.id}/dictation"}
                   id="dictation-link"
-                  class="btn btn-primary btn-sm"
+                  variant="primary"
+                  size="sm"
                 >
                   <.icon name="hero-pencil-square" class="size-4" /> 默写练习
-                </.link>
+                </.button>
               </div>
             </div>
 

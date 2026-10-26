@@ -82,6 +82,25 @@ defmodule EduBaseWeb.ReviewLiveTest do
 
       refute has_element?(lv, "#flip-card")
     end
+
+    test "article cards flip and self-rate", %{conn: conn, user: user} do
+      learn_due(user, "article", "123", %{
+        "title" => "朗读文章",
+        "subject" => "english",
+        "summary" => "摘要内容"
+      })
+
+      {:ok, lv, _html} = live(conn, ~p"/review")
+      assert has_element?(lv, "span", "文章")
+      assert has_element?(lv, "p", "朗读文章")
+
+      lv |> element("#flip-card") |> render_click()
+      assert has_element?(lv, "p", "摘要内容")
+      assert has_element?(lv, ~s(a[href="/articles/123"]))
+
+      lv |> element("#rate-3") |> render_click()
+      assert has_element?(lv, "#review-empty")
+    end
   end
 
   describe "加入学习按钮" do

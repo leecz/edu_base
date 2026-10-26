@@ -97,5 +97,19 @@ defmodule EduBaseWeb.LearningLive.IndexTest do
                ~s(a[href="/courses/#{book.id}/lessons/#{lesson.id}"])
              )
     end
+
+    test "article items show the 文章 group and link to the article", %{conn: conn, user: user} do
+      learn(user, "article", "456", %{
+        "title" => "阅读材料",
+        "subject" => "english",
+        "summary" => "摘要"
+      })
+
+      {:ok, lv, _html} = live(conn, ~p"/learning")
+
+      assert has_element?(lv, "span", "文章")
+      assert has_element?(lv, "a", "阅读材料")
+      assert has_element?(lv, ~s(a[href="/articles/456"]))
+    end
   end
 end

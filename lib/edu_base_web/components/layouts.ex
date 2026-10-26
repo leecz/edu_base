@@ -50,31 +50,31 @@ defmodule EduBaseWeb.Layouts do
       <div class="flex-none">
         <ul class="flex flex-column px-1 space-x-4 items-center">
           <li>
-            <.link navigate={~p"/"} class="btn btn-ghost btn-sm">首页</.link>
+            <.button navigate={~p"/"} variant="text" size="sm">首页</.button>
           </li>
           <%= if @current_scope && @current_scope.user do %>
             <li :if={EduBase.Accounts.User.admin?(@current_scope.user)}>
-              <.link navigate={~p"/admin/users"} class="btn btn-ghost btn-sm">管理后台</.link>
+              <.button navigate={~p"/admin/users"} variant="text" size="sm">管理后台</.button>
             </li>
             <li>
-              <.link navigate={~p"/users/settings"} class="btn btn-ghost btn-sm">
+              <.button navigate={~p"/users/settings"} variant="text" size="sm">
                 {EduBase.Accounts.User.name(@current_scope.user)}
-              </.link>
+              </.button>
             </li>
             <li>
               <.theme_toggle />
             </li>
             <li>
-              <.link href={~p"/users/log-out"} method="delete" class="btn btn-ghost btn-sm">
+              <.button href={~p"/users/log-out"} method="delete" variant="text" size="sm">
                 退出
-              </.link>
+              </.button>
             </li>
           <% else %>
             <li>
               <.theme_toggle />
             </li>
             <li>
-              <.link navigate={~p"/users/log-in"} class="btn btn-primary btn-sm">登录</.link>
+              <.button navigate={~p"/users/log-in"} variant="primary" size="sm">登录</.button>
             </li>
           <% end %>
         </ul>

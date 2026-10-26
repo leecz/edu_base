@@ -56,12 +56,12 @@ defmodule EduBaseWeb.MathLive.Path do
       </div>
 
       <div class="mt-4 flex gap-2">
-        <.link navigate={~p"/math/review"} class="btn btn-ghost btn-sm" id="math-review-link">
+        <.button navigate={~p"/math/review"} variant="text" size="sm" id="math-review-link">
           薄弱点复习
-        </.link>
-        <.link navigate={~p"/math/progress"} class="btn btn-ghost btn-sm" id="math-progress-link">
+        </.button>
+        <.button navigate={~p"/math/progress"} variant="text" size="sm" id="math-progress-link">
           学习进度
-        </.link>
+        </.button>
       </div>
 
       <p

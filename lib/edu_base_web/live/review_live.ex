@@ -10,10 +10,10 @@ defmodule EduBaseWeb.ReviewLive do
   alias EduBase.Cognitive
 
   @ratings [
-    {1, "遗忘", "btn-error"},
-    {2, "困难", "btn-warning"},
-    {3, "良好", "btn-info"},
-    {4, "轻松", "btn-success"}
+    {1, "遗忘", "danger"},
+    {2, "困难", "warning"},
+    {3, "良好", "primary"},
+    {4, "轻松", "success"}
   ]
 
   @impl true
@@ -78,9 +78,9 @@ defmodule EduBaseWeb.ReviewLive do
             共 {@total} 项到期 <span :if={@reviewed > 0}> · 已复习 {@reviewed} 项</span>
           </:subtitle>
           <:actions>
-            <.link navigate={~p"/learning"} id="all-items-link" class="btn btn-outline btn-sm">
+            <.button navigate={~p"/learning"} id="all-items-link" variant="outline" size="sm">
               <.icon name="hero-bookmark" class="size-4" /> 全部学习项
-            </.link>
+            </.button>
           </:actions>
         </.header>
 
@@ -119,39 +119,41 @@ defmodule EduBaseWeb.ReviewLive do
 
               <%= if item.type == "nce_lesson" do %>
                 <div class="mt-8 text-center">
-                  <.link
+                  <.button
                     :if={item.content_payload["book_id"]}
                     navigate={
                       ~p"/courses/#{item.content_payload["book_id"]}/lessons/#{item.ref_key}/dictation"
                     }
                     id="go-dictation"
-                    class="btn btn-primary"
+                    variant="primary"
                   >
                     <.icon name="hero-pencil-square" class="size-4" /> 去默写
-                  </.link>
+                  </.button>
                   <p class="mt-3 text-xs text-base-content/50">
                     完成默写后会自动按成绩更新复习计划
                   </p>
                 </div>
               <% else %>
                 <div :if={not @flipped} class="mt-8 text-center">
-                  <button type="button" id="flip-card" phx-click="flip" class="btn btn-primary">
+                  <.button type="button" id="flip-card" phx-click="flip" variant="primary">
                     显示答案
-                  </button>
+                  </.button>
                 </div>
                 <div :if={@flipped} class="mt-8">
                   <p class="text-center text-xs text-base-content/50">这次回想得怎么样？</p>
                   <div class="mt-3 grid grid-cols-4 gap-2">
-                    <button
-                      :for={{rating, label, color} <- ratings()}
+                    <.button
+                      :for={{rating, label, status} <- ratings()}
                       type="button"
                       id={"rate-#{rating}"}
                       phx-click="rate"
                       phx-value-rating={rating}
-                      class={["btn btn-sm", color]}
+                      size="sm"
+                      variant="primary"
+                      status={status}
                     >
                       {label}
-                    </button>
+                    </.button>
                   </div>
                 </div>
               <% end %>
@@ -229,6 +231,16 @@ defmodule EduBaseWeb.ReviewLive do
     <p class="text-2xl font-semibold">{@p["title"]}</p>
     <p class="mt-2 text-sm text-base-content/60">{@p["book"]}</p>
     <p class="mt-6 text-sm text-base-content/45">回想这一期的核心表达与词汇</p>
+    """
+  end
+
+  defp card_front(%{item: %{type: "article", content_payload: p}} = assigns) do
+    assigns = assign(assigns, :p, p)
+
+    ~H"""
+    <p class="text-2xl font-semibold">{@p["title"]}</p>
+    <p class="mt-2 text-sm text-base-content/60">{article_subject_label(@p["subject"])}</p>
+    <p class="mt-6 text-sm text-base-content/45">回想这篇文章的内容要点</p>
     """
   end
 
@@ -317,9 +329,34 @@ defmodule EduBaseWeb.ReviewLive do
     """
   end
 
+  defp card_back(%{item: %{type: "article", content_payload: p} = item} = assigns) do
+    assigns = assigns |> assign(:p, p) |> assign(:item, item)
+
+    ~H"""
+    <p class="text-2xl font-semibold">{@p["title"]}</p>
+    <p
+      :if={@p["summary"]}
+      class="mx-auto mt-4 max-h-64 max-w-md overflow-y-auto text-left text-sm leading-relaxed whitespace-pre-line text-base-content/80"
+    >
+      {@p["summary"]}
+    </p>
+    <.link
+      navigate={~p"/articles/#{@item.ref_key}"}
+      class="link link-primary mt-4 inline-block text-sm"
+    >
+      打开这篇文章复习 →
+    </.link>
+    """
+  end
+
   defp card_back(assigns) do
     ~H"""
     <p class="text-base-content/60">{@item.ref_key}</p>
     """
   end
+
+  defp article_subject_label("english"), do: "英语"
+  defp article_subject_label("chinese"), do: "语文"
+  defp article_subject_label("math"), do: "数学"
+  defp article_subject_label(_), do: nil
 end

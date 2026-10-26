@@ -87,41 +87,146 @@ defmodule EduBaseWeb.CoreComponents do
   end
 
   @doc """
-  Renders a button with navigation support.
+  Renders a button in Arco Design style: 2px 圆角、32px 标准高度、
+  填充/浅填充/描边/虚线/文字五种形态，支持状态色与圆形图标按钮。
+
+  颜色全部走主题 token（primary/error/success/warning/base-*），深色主题自适应。
 
   ## Examples
 
-      <.button>Send!</.button>
-      <.button phx-click="go" variant="primary">Send!</.button>
+      <.button>取消</.button>
+      <.button variant="primary" size="sm">保存</.button>
+      <.button variant="outline" status="danger">删除</.button>
+      <.button variant="text" circle><.icon name="hero-x-mark" class="size-4" /></.button>
       <.button navigate={~p"/"}>Home</.button>
   """
-  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
-  attr :class, :any
-  attr :variant, :string, values: ~w(primary)
+  attr :rest, :global,
+    include: ~w(href navigate patch method download name value disabled type form target)
+
+  attr :class, :any, default: nil, doc: "追加的排版类（间距、宽度等），不用于覆盖按钮形态"
+
+  attr :variant, :string,
+    values: ~w(primary secondary soft outline dashed text),
+    default: "secondary"
+
+  attr :status, :string,
+    values: [nil, "primary", "success", "warning", "danger"],
+    default: nil,
+    doc: "状态色；仅 primary 形态默认就是 primary 色，无需再传"
+
+  attr :size, :string, values: ~w(xs sm md lg), default: "md"
+  attr :circle, :boolean, default: false, doc: "圆形图标按钮（等宽等高）"
+
   slot :inner_block, required: true
 
   def button(%{rest: rest} = assigns) do
-    variants = %{"primary" => "btn-primary", nil => "btn-primary btn-soft"}
-
-    assigns =
-      assign_new(assigns, :class, fn ->
-        ["btn", Map.fetch!(variants, assigns[:variant])]
-      end)
+    assigns = assign(assigns, :classes, button_classes(assigns))
 
     if rest[:href] || rest[:navigate] || rest[:patch] do
       ~H"""
-      <.link class={@class} {@rest}>
+      <.link class={@classes} {@rest}>
         {render_slot(@inner_block)}
       </.link>
       """
     else
       ~H"""
-      <button class={@class} {@rest}>
+      <button class={@classes} {@rest}>
         {render_slot(@inner_block)}
       </button>
       """
     end
   end
+
+  defp button_classes(assigns) do
+    base = [
+      "inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap",
+      "rounded-sm font-normal transition-colors duration-150 cursor-pointer",
+      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+      "disabled:cursor-not-allowed disabled:opacity-50"
+    ]
+
+    [
+      base,
+      button_size_class(assigns.size, assigns.circle),
+      button_variant_class(assigns.variant, assigns.status),
+      assigns.class
+    ]
+  end
+
+  @button_sizes %{
+    "xs" => "h-6 px-2 text-xs",
+    "sm" => "h-7 px-3 text-xs",
+    "md" => "h-8 px-4 text-sm",
+    "lg" => "h-9 px-5 text-sm"
+  }
+
+  @button_circle_sizes %{
+    "xs" => "size-6 text-xs",
+    "sm" => "size-7 text-xs",
+    "md" => "size-8 text-sm",
+    "lg" => "size-9 text-sm"
+  }
+
+  defp button_size_class(size, true = _circle),
+    do: Map.fetch!(@button_circle_sizes, size) <> " rounded-full px-0"
+
+  defp button_size_class(size, false), do: Map.fetch!(@button_sizes, size)
+
+  # 填充：主题色底 + 反色文字
+  defp button_variant_class("primary", nil),
+    do: "bg-primary text-primary-content hover:bg-primary/85 active:bg-primary"
+
+  defp button_variant_class("primary", "primary"), do: button_variant_class("primary", nil)
+
+  defp button_variant_class("primary", "success"),
+    do: "bg-success text-success-content hover:bg-success/85 active:bg-success"
+
+  defp button_variant_class("primary", "warning"),
+    do: "bg-warning text-warning-content hover:bg-warning/85 active:bg-warning"
+
+  defp button_variant_class("primary", "danger"),
+    do: "bg-error text-error-content hover:bg-error/85 active:bg-error"
+
+  # 浅填充：灰底（默认形态）
+  defp button_variant_class("secondary", nil),
+    do: "bg-base-200 text-base-content hover:bg-base-300"
+
+  defp button_variant_class("secondary", "primary"),
+    do: "bg-primary/10 text-primary hover:bg-primary/20"
+
+  defp button_variant_class("secondary", "success"),
+    do: "bg-success/10 text-success hover:bg-success/20"
+
+  defp button_variant_class("secondary", "warning"),
+    do: "bg-warning/10 text-warning hover:bg-warning/20"
+
+  defp button_variant_class("secondary", "danger"), do: "bg-error/10 text-error hover:bg-error/20"
+
+  # soft：主题色浅填充（旧默认形态的保留）
+  defp button_variant_class("soft", nil), do: button_variant_class("secondary", "primary")
+  defp button_variant_class("soft", status), do: button_variant_class("secondary", status)
+
+  # 描边 / 虚线
+  defp button_variant_class(variant, status) when variant in ~w(outline dashed) do
+    border = if variant == "dashed", do: "border border-dashed", else: "border"
+
+    case status do
+      nil -> "#{border} border-base-300 bg-transparent text-base-content hover:bg-base-200/60"
+      "primary" -> "#{border} border-primary/50 bg-transparent text-primary hover:bg-primary/10"
+      "success" -> "#{border} border-success/60 bg-transparent text-success hover:bg-success/10"
+      "warning" -> "#{border} border-warning/60 bg-transparent text-warning hover:bg-warning/10"
+      "danger" -> "#{border} border-error/60 bg-transparent text-error hover:bg-error/10"
+    end
+  end
+
+  # 文字按钮：无底无边，hover 出灰底
+  defp button_variant_class("text", nil),
+    do: "text-base-content/70 hover:bg-base-200/70 hover:text-base-content"
+
+  defp button_variant_class("text", "primary"), do: "text-primary hover:bg-primary/10"
+  defp button_variant_class("text", "success"), do: "text-success hover:bg-success/10"
+  defp button_variant_class("text", "warning"), do: "text-warning hover:bg-warning/10"
+  defp button_variant_class("text", "danger"), do: "text-error hover:bg-error/10"
 
   @doc """
   Renders an input with label and error messages.
@@ -346,8 +451,8 @@ defmodule EduBaseWeb.CoreComponents do
       <.drawer id="node-drawer" show={@editing != nil} title="编辑知识点" on_cancel={JS.push("cancel_form")}>
         <.form for={@form} id="node-form" phx-submit="save">...</.form>
         <:footer>
-          <button type="button" phx-click="cancel_form" class="btn btn-ghost btn-sm">取消</button>
-          <button type="submit" form="node-form" class="btn btn-primary btn-sm">保存</button>
+          <.button type="button" phx-click="cancel_form" variant="text" size="sm">取消</.button>
+          <.button type="submit" form="node-form" variant="primary" size="sm">保存</.button>
         </:footer>
       </.drawer>
   """
@@ -388,15 +493,17 @@ defmodule EduBaseWeb.CoreComponents do
       ]}>
         <div class="flex h-13 shrink-0 items-center justify-between border-b border-base-300 px-4">
           <h2 class="text-base font-medium">{@title}</h2>
-          <button
+          <.button
             type="button"
             id={"#{@id}-close"}
             phx-click={@on_cancel}
-            class="btn btn-ghost btn-sm btn-circle"
+            variant="text"
+            size="sm"
+            circle
             aria-label={gettext("close")}
           >
             <.icon name="hero-x-mark" class="size-5" />
-          </button>
+          </.button>
         </div>
         <div class="flex-1 overflow-y-auto px-4 py-4">
           {render_slot(@inner_block)}
@@ -413,13 +520,18 @@ defmodule EduBaseWeb.CoreComponents do
   end
 
   @doc """
-  Renders a table with generic styling.
+  Renders a table in Arco Design style: gray header, horizontal dividers
+  only, row hover highlight — no vertical borders.
 
   ## Examples
 
       <.table id="users" rows={@users}>
         <:col :let={user} label="id">{user.id}</:col>
-        <:col :let={user} label="username">{user.username}</:col>
+        <:col :let={user} label="username" class="font-medium">{user.username}</:col>
+        <:action :let={user}>
+          <.button phx-click="delete" phx-value-id={user.id}>删除</.button>
+        </:action>
+        <:empty>暂无数据</:empty>
       </.table>
   """
   attr :id, :string, required: true
@@ -433,9 +545,11 @@ defmodule EduBaseWeb.CoreComponents do
 
   slot :col, required: true do
     attr :label, :string
+    attr :class, :string
   end
 
   slot :action, doc: "the slot for showing user actions in the last table column"
+  slot :empty, doc: "rendered as a full-width row when rows is empty"
 
   def table(assigns) do
     assigns =
@@ -443,35 +557,57 @@ defmodule EduBaseWeb.CoreComponents do
         assign(assigns, row_id: assigns.row_id || fn {id, _item} -> id end)
       end
 
+    assigns =
+      assign(assigns, :colspan, length(assigns.col) + if(assigns.action == [], do: 0, else: 1))
+
     ~H"""
-    <table class="table table-zebra">
-      <thead>
-        <tr>
-          <th :for={col <- @col}>{col[:label]}</th>
-          <th :if={@action != []}>
-            <span class="sr-only">{gettext("Actions")}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
-        <tr :for={row <- @rows} id={@row_id && @row_id.(row)}>
-          <td
-            :for={col <- @col}
-            phx-click={@row_click && @row_click.(row)}
-            class={@row_click && "hover:cursor-pointer"}
+    <div class="overflow-x-auto rounded-xl border border-base-300 bg-base-100">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr class="bg-base-200/60">
+            <th
+              :for={col <- @col}
+              class="px-4 py-3 text-left text-[13px] font-medium whitespace-nowrap text-base-content/60"
+            >
+              {col[:label]}
+            </th>
+            <th
+              :if={@action != []}
+              class="px-4 py-3 text-left text-[13px] font-medium whitespace-nowrap text-base-content/60"
+            >
+              操作
+            </th>
+          </tr>
+        </thead>
+        <tbody id={@id} phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}>
+          <tr :if={@rows == []}>
+            <td colspan={@colspan} class="px-4 py-10 text-center text-base-content/50">
+              {render_slot(@empty) || "暂无数据"}
+            </td>
+          </tr>
+          <tr
+            :for={row <- @rows}
+            id={@row_id && @row_id.(row)}
+            class="border-t border-base-200 transition-colors hover:bg-base-200/40"
           >
-            {render_slot(col, @row_item.(row))}
-          </td>
-          <td :if={@action != []} class="w-0 font-semibold">
-            <div class="flex gap-4">
-              <%= for action <- @action do %>
-                {render_slot(action, @row_item.(row))}
-              <% end %>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+            <td
+              :for={col <- @col}
+              phx-click={@row_click && @row_click.(row)}
+              class={["px-4 py-3 align-middle", col[:class], @row_click && "hover:cursor-pointer"]}
+            >
+              {render_slot(col, @row_item.(row))}
+            </td>
+            <td :if={@action != []} class="px-4 py-3 align-middle">
+              <div class="flex items-center gap-2 whitespace-nowrap">
+                <%= for action <- @action do %>
+                  {render_slot(action, @row_item.(row))}
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
@@ -590,27 +726,24 @@ defmodule EduBaseWeb.CoreComponents do
 
   def learn_button(assigns) do
     ~H"""
-    <button
+    <.button
       :if={@learned != nil}
       type="button"
       id={"learn-btn-#{@type}"}
       phx-click="toggle_learn"
       phx-value-type={@type}
       phx-value-ref_key={@ref_key}
-      class={[
-        "btn btn-sm shrink-0 transition-colors",
-        if(@learned,
-          do: "btn-outline btn-primary",
-          else: "btn-ghost text-base-content/60 hover:text-primary"
-        )
-      ]}
+      size="sm"
+      variant={if(@learned, do: "outline", else: "text")}
+      status={if(@learned, do: "primary", else: nil)}
+      class={!@learned && "text-base-content/60 hover:text-primary"}
     >
       <.icon
         name={if(@learned, do: "hero-bookmark-solid", else: "hero-bookmark")}
         class="size-4"
       />
       {if(@learned, do: "移出学习", else: "加入学习")}
-    </button>
+    </.button>
     """
   end
 end
