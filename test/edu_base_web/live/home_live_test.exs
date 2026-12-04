@@ -8,8 +8,10 @@ defmodule EduBaseWeb.HomeLiveTest do
     {:ok, _lv, html} = live(conn, ~p"/")
 
     assert html =~ "你好！"
-    assert html =~ "无需登录"
     assert html =~ "中文词典"
+    assert html =~ "高等数学"
+    assert html =~ ~r/<a[^>]+href="\/advanced-math"[^>]*>/
+    assert html =~ "雅思词汇"
   end
 
   test "greets the logged-in user", %{conn: conn} do

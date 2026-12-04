@@ -102,12 +102,15 @@ defmodule EduBaseWeb.DictionaryLive.English.Index do
               class="w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-base-content/40"
               id="en-search-input"
             />
-            <button
-              class="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-sky-600 px-6 text-sm text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
+            <.button
+              type="submit"
+              variant="primary"
+              size="md"
+              class="shrink-0 rounded-full whitespace-nowrap"
               phx-disable-with="查询中…"
             >
               查词
-            </button>
+            </.button>
           </div>
         </.form>
 

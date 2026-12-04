@@ -117,7 +117,7 @@ defmodule EduBaseWeb.DictionaryLive.Index do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="mx-auto w-full">
+      <div class="mx-auto w-full max-w-4xl">
         <.header>
           中文词典
           <:subtitle>查汉字、词语、成语，也支持拼音（可不标声调）</:subtitle>
@@ -140,12 +140,15 @@ defmodule EduBaseWeb.DictionaryLive.Index do
               class="w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-base-content/40"
               id="dict-search-input"
             />
-            <button
-              class="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-sky-600 px-6 text-sm text-white shadow-sm shadow-sky-600/25 transition-colors duration-200 hover:bg-sky-500 active:bg-sky-700"
+            <.button
+              type="submit"
+              variant="primary"
+              size="md"
+              class="shrink-0 rounded-full whitespace-nowrap"
               phx-disable-with="查询中…"
             >
               查词
-            </button>
+            </.button>
           </div>
         </.form>
 
@@ -172,7 +175,10 @@ defmodule EduBaseWeb.DictionaryLive.Index do
             </div>
           <% true -> %>
             <% char_entry? = match?({:character, _}, @entry) %>
-            <div class={["mt-8 grid items-start gap-5", @entry && "lg:grid-cols-2"]}>
+            <div class={[
+              "mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-5",
+              @entry && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+            ]}>
               <div
                 :if={@results.characters != []}
                 id="char-results"

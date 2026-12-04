@@ -85,6 +85,37 @@ defmodule EduBase.Study do
   end
 
   @doc """
+  记录一条显式评级的作答（评级由调用方算出，如雅思四题型测验的
+  `EduBase.Ielts.Session.grade_for/4`），不经 `rate/1` 换算。
+  `attrs` 包含 `:user_input`、`:duration_ms`、`:hints`、`:rating`、
+  `:is_correct`、`:evaluation_detail`。
+  """
+  def record_graded_attempt(%Session{} = session, %User{} = user, %Item{} = item, attrs) do
+    Repo.insert(
+      Attempt.changeset(%Attempt{}, %{
+        study_session_id: session.id,
+        user_id: user.id,
+        learning_item_id: item.id,
+        user_input: attrs[:user_input],
+        duration_ms: attrs[:duration_ms],
+        hint_invocations: attrs[:hints] || 0,
+        rating: attrs[:rating],
+        is_correct: attrs[:is_correct],
+        evaluation_detail: attrs[:evaluation_detail]
+      })
+    )
+    |> case do
+      {:ok, attempt} ->
+        bump_completed_count(session)
+        EduBase.Knowledge.refresh_masteries_for_item(user, item.type, item.ref_key)
+        {:ok, attempt}
+
+      error ->
+        error
+    end
+  end
+
+  @doc """
   默写单句评级：
 
   - 跳过 → 1（遗忘）

@@ -172,20 +172,21 @@ defmodule EduBaseWeb.CoreComponents do
 
   defp button_size_class(size, false), do: Map.fetch!(@button_sizes, size)
 
-  # 填充：主题色底 + 反色文字
+  # 填充：近黑底 + 反色文字（全站每屏至多一个主按钮）
   defp button_variant_class("primary", nil),
-    do: "bg-primary text-primary-content hover:bg-primary/85 active:bg-primary"
+    do: "btn-app-primary"
 
   defp button_variant_class("primary", "primary"), do: button_variant_class("primary", nil)
 
+  # 状态按钮：浅色底 + 同色系深字
   defp button_variant_class("primary", "success"),
-    do: "bg-success text-success-content hover:bg-success/85 active:bg-success"
+    do: "bg-success/10 text-success hover:bg-success/20"
 
   defp button_variant_class("primary", "warning"),
-    do: "bg-warning text-warning-content hover:bg-warning/85 active:bg-warning"
+    do: "bg-warning/10 text-warning hover:bg-warning/20"
 
   defp button_variant_class("primary", "danger"),
-    do: "bg-error text-error-content hover:bg-error/85 active:bg-error"
+    do: "bg-error/10 text-error hover:bg-error/20"
 
   # 浅填充：灰底（默认形态）
   defp button_variant_class("secondary", nil),
@@ -428,7 +429,7 @@ defmodule EduBaseWeb.CoreComponents do
     ~H"""
     <header class={[@actions != [] && "flex items-center justify-between gap-6", "pb-4"]}>
       <div>
-        <h1 class="text-lg font-semibold leading-8">
+        <h1 class="text-2xl font-bold leading-8">
           {render_slot(@inner_block)}
         </h1>
         <p :if={@subtitle != []} class="text-sm text-base-content/70">

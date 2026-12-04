@@ -184,6 +184,29 @@ defmodule EduBaseWeb.ReviewLive do
     """
   end
 
+  defp card_front(%{item: %{type: "ielts_word", content_payload: p}} = assigns) do
+    assigns = assign(assigns, :p, p)
+
+    ~H"""
+    <p class="text-4xl font-semibold">{@p["word"]}</p>
+    <p :if={@p["uk"]} class="mt-2 text-base-content/60">{@p["uk"]}</p>
+    <p :if={@p["cefr"]} class="mt-2 text-xs text-base-content/45">
+      {@p["cefr"]} · {EduBase.Ielts.topic_label(@p["topic"])}
+    </p>
+    <p class="mt-6 text-sm text-base-content/45">回想这个雅思词的中文释义</p>
+    """
+  end
+
+  defp card_front(%{item: %{type: "custom_card", content_payload: p}} = assigns) do
+    assigns = assign(assigns, :p, p)
+
+    ~H"""
+    <p :if={@p["deck"]} class="mb-4 text-xs text-base-content/45">{@p["deck"]}</p>
+    <p class="text-2xl font-semibold leading-relaxed whitespace-pre-line">{@p["front"]}</p>
+    <p class="mt-6 text-sm text-base-content/45">回想答案，然后显示答案自评</p>
+    """
+  end
+
   defp card_front(%{item: %{type: "chinese_char", content_payload: p}} = assigns) do
     assigns = assign(assigns, :p, p)
 
@@ -265,6 +288,46 @@ defmodule EduBaseWeb.ReviewLive do
     >
       {@p["translation"]}
     </p>
+    """
+  end
+
+  defp card_back(%{item: %{type: "ielts_word", content_payload: p} = item} = assigns) do
+    assigns = assigns |> assign(:p, p) |> assign(:item, item)
+
+    ~H"""
+    <p class="text-2xl font-semibold">
+      {@p["word"]} <span :if={@p["uk"]} class="text-base text-base-content/60">{@p["uk"]}</span>
+    </p>
+    <p :if={@p["pos"] || @p["zh"]} class="mt-4 text-base text-base-content/85">
+      <span :if={@p["pos"]} class="text-base-content/60">{@p["pos"]} </span>{@p["zh"]}
+    </p>
+    <.link
+      navigate={~p"/ielts/word/#{@item.ref_key}"}
+      class="link link-primary mt-4 inline-block text-sm"
+    >
+      打开词卡复习 →
+    </.link>
+    """
+  end
+
+  defp card_back(%{item: %{type: "custom_card", content_payload: p} = item} = assigns) do
+    assigns = assigns |> assign(:p, p) |> assign(:item, item)
+
+    ~H"""
+    <p class="text-xl font-semibold leading-relaxed whitespace-pre-line">{@p["back"]}</p>
+    <p
+      :if={@p["note"] && @p["note"] != ""}
+      class="mx-auto mt-4 max-h-64 max-w-md overflow-y-auto text-left text-sm leading-relaxed whitespace-pre-line text-base-content/70"
+    >
+      {@p["note"]}
+    </p>
+    <.link
+      :if={@p["deck_id"]}
+      navigate={~p"/decks/#{@p["deck_id"]}"}
+      class="link link-primary mt-4 inline-block text-sm"
+    >
+      打开学习集「{@p["deck"]}」 →
+    </.link>
     """
   end
 

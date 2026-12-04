@@ -278,6 +278,7 @@ Controllers automatically have the `current_scope` available if they use the `:b
 
 - **Never** use the deprecated `live_redirect` and `live_patch` functions, instead **always** use the `<.link navigate={href}>` and  `<.link patch={href}>` in templates, and `push_navigate` and `push_patch` functions LiveViews
 - **Avoid LiveComponent's** unless you have a strong, specific need for them
+- 图谱等工具的节点选择与取消选择优先使用 LiveView `assign` 和 `push_event`，不要通过路径变化表达临时选中状态；路径仅用于可分享的筛选条件或独立详情页导航
 - LiveViews should be named like `AppWeb.WeatherLive`, with a `Live` suffix. When you go to add LiveView routes to the router, the default `:browser` scope is **already aliased** with the `AppWeb` module, so you can just do `live "/weather", WeatherLive`
 
 ### LiveView streams

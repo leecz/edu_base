@@ -31,63 +31,142 @@ defmodule EduBaseWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :wide, :boolean, default: false
   slot :inner_block, required: true
 
   def app(assigns) do
+    user = assigns.current_scope && assigns.current_scope.user
+    due_count = if user, do: EduBase.Cognitive.due_count(user), else: 0
+    assigns = assign(assigns, due_count: due_count)
+
     ~H"""
-    <header class="navbar sticky top-0 z-40 px-4 sm:px-6 lg:px-8 border-b border-base-300 bg-base-100/80 backdrop-blur">
-      <div class="flex-1">
-        <a href="/" class="group flex w-fit items-center gap-2.5">
-          <.logo class="size-9 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105" />
-          <span class="flex flex-col leading-none">
-            <span class="text-lg font-bold tracking-wide">贰柒拾</span>
-            <span class="text-[0.65rem] opacity-60 tracking-widest mt-0.5 hidden sm:block">
-              课外学习平台
+    <div class="min-h-screen bg-base-200">
+      <input type="checkbox" id="nav-sheet-toggle" class="hidden peer" />
+
+      <aside
+        id="app-sidebar"
+        class="fixed inset-y-0 left-0 z-50 flex w-[230px] -translate-x-full flex-col border-r border-base-300 bg-base-100 transition-transform duration-200 peer-checked:translate-x-0 lg:translate-x-0"
+      >
+        <div class="flex h-16 shrink-0 items-center gap-2.5 border-b border-base-300 px-5">
+          <a href="/" class="group flex items-center gap-2.5">
+            <.logo class="size-8 transition-transform duration-300 group-hover:-rotate-6" />
+            <span class="flex flex-col leading-none">
+              <span class="text-base font-bold">贰柒拾</span>
+              <span class="mt-0.5 text-[0.65rem] opacity-60">课外学习平台</span>
             </span>
-          </span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <.button navigate={~p"/"} variant="text" size="sm">首页</.button>
-          </li>
-          <%= if @current_scope && @current_scope.user do %>
-            <li :if={EduBase.Accounts.User.admin?(@current_scope.user)}>
-              <.button navigate={~p"/admin/users"} variant="text" size="sm">管理后台</.button>
-            </li>
-            <li>
+          </a>
+          <label
+            for="nav-sheet-toggle"
+            class="ml-auto cursor-pointer p-1 lg:hidden"
+            aria-label="关闭菜单"
+          >
+            <.icon name="hero-x-mark" class="size-5" />
+          </label>
+        </div>
+        <nav id="app-nav" phx-hook="NavActive" class="flex-1 overflow-y-auto p-3 text-sm">
+          <.nav_group label="学习">
+            <.nav_item href={~p"/"} icon="hero-home" label="首页" />
+            <%= if @current_scope && @current_scope.user do %>
+              <.nav_item
+                href={~p"/review"}
+                icon="hero-arrow-path"
+                label="今日复习"
+                badge={@due_count}
+              />
+              <.nav_item href={~p"/learning"} icon="hero-bookmark" label="我的学习" />
+              <.nav_item href={~p"/dashboard"} icon="hero-squares-2x2" label="学习仪表盘" />
+              <.nav_item href={~p"/decks"} icon="hero-rectangle-stack" label="我的学习集" />
+            <% end %>
+          </.nav_group>
+          <.nav_group label="工具">
+            <.nav_item href={~p"/dictionary/cn"} icon="hero-language" label="中文词典" />
+            <.nav_item href={~p"/dictionary/en"} icon="hero-book-open" label="英文词典" />
+            <.nav_item href={~p"/poetry"} icon="hero-book-open" label="诗词" />
+            <.nav_item href={~p"/courses"} icon="hero-speaker-wave" label="新概念英语" />
+            <.nav_item href={~p"/englishpod"} icon="hero-microphone" label="EnglishPod 365" />
+            <.nav_item href={~p"/phonics"} icon="hero-megaphone" label="自然拼读" />
+            <.nav_item href={~p"/math"} icon="hero-calculator" label="融会贯通 · 数学" />
+            <.nav_item href={~p"/advanced-math"} icon="hero-share" label="高等数学" />
+            <.nav_item href={~p"/articles"} icon="hero-document-text" label="文章阅读" />
+            <.nav_item href={~p"/ielts"} icon="hero-academic-cap" label="雅思词汇" />
+          </.nav_group>
+          <%= if @current_scope && @current_scope.user && EduBase.Accounts.User.admin?(@current_scope.user) do %>
+            <.nav_group label="管理">
+              <.nav_item href={~p"/admin/users"} icon="hero-cog-6-tooth" label="管理后台" />
+            </.nav_group>
+          <% end %>
+        </nav>
+      </aside>
+
+      <label
+        for="nav-sheet-toggle"
+        class="fixed inset-0 z-40 hidden bg-black/30 peer-checked:block lg:hidden"
+        aria-label="关闭菜单"
+      ></label>
+
+      <div class="lg:pl-[230px]">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-base-300 bg-base-100 px-4 sm:px-6 lg:px-8">
+          <label for="nav-sheet-toggle" class="cursor-pointer p-1 lg:hidden" aria-label="打开菜单">
+            <.icon name="hero-bars-3" class="size-6" />
+          </label>
+          <span class="shrink-0 whitespace-nowrap text-sm font-medium">课外学习平台</span>
+          <div class="ml-auto flex items-center gap-3">
+            <%= if @current_scope && @current_scope.user do %>
               <.button navigate={~p"/users/settings"} variant="text" size="sm">
                 {EduBase.Accounts.User.name(@current_scope.user)}
               </.button>
-            </li>
-            <li>
               <.theme_toggle />
-            </li>
-            <li>
               <.button href={~p"/users/log-out"} method="delete" variant="text" size="sm">
                 退出
               </.button>
-            </li>
-          <% else %>
-            <li>
+            <% else %>
               <.theme_toggle />
-            </li>
-            <li>
               <.button navigate={~p"/users/log-in"} variant="primary" size="sm">登录</.button>
-            </li>
-          <% end %>
-        </ul>
-      </div>
-    </header>
+            <% end %>
+          </div>
+        </header>
 
-    <main class="px-4 py-10 sm:px-6 lg:px-8 bg-base-200 min-h-[calc(100vh-4rem)]">
-      <div class="mx-auto max-w-[68.5rem] space-y-4">
-        {render_slot(@inner_block)}
+        <main class="px-4 py-8 sm:px-6 lg:px-8">
+          <div class={["mx-auto space-y-4", if(@wide, do: "max-w-[90rem]", else: "max-w-[68.5rem]")]}>
+            {render_slot(@inner_block)}
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :label, :string, required: true
+  slot :inner_block, required: true
+
+  defp nav_group(assigns) do
+    ~H"""
+    <div class="mt-5 first:mt-0">
+      <p class="px-3 pb-1.5 text-xs text-base-content/45">{@label}</p>
+      <div class="flex flex-col gap-0.5">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :badge, :integer, default: 0
+
+  defp nav_item(assigns) do
+    ~H"""
+    <a
+      href={@href}
+      class="nav-item flex items-center gap-2.5 rounded-lg px-3 py-2 text-base-content/75 transition-colors hover:bg-base-200"
+    >
+      <.icon name={@icon} class="size-4 shrink-0 text-base-content/50" />
+      <span class="flex-1">{@label}</span>
+      <span :if={@badge > 0} class="rounded-full bg-primary/10 px-1.5 text-xs text-primary">
+        {@badge}
+      </span>
+    </a>
     """
   end
 

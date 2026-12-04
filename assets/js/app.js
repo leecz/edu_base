@@ -27,6 +27,10 @@ import topbar from "../vendor/topbar"
 import Speak from "./speak"
 import MathPractice from "./math_practice"
 import Dictation from "./dictation"
+import IeltsAudio from "./ielts_audio"
+import NavActive from "./nav_active"
+import MathKnowledgeGraph from "./math_graph"
+import KaTeX from "./katex"
 
 // 融会贯通 · 数学：技巧数据 + SVG 动画 + 参数化出题器（按原项目加载顺序，挂到 window）
 import "../vendor/math-mastery/data"
@@ -41,7 +45,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, Speak, MathPractice, Dictation},
+  hooks: {...colocatedHooks, Speak, MathPractice, Dictation, IeltsAudio, NavActive, MathKnowledgeGraph, KaTeX},
 })
 
 // Show progress bar on live navigation and form submits

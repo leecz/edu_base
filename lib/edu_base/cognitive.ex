@@ -4,7 +4,7 @@ defmodule EduBase.Cognitive do
 
   学习项是全局注册表（`learning_items`），不随词典导入批量注册，
   由用户手动「加入学习」或学习行为触发；记忆状态（`user_item_memories`）
-  才是用户级数据，用 SM-2 变体调度（见 `EduBase.Cognitive.Scheduler`）。
+  才是用户级数据，用 FSRS-6 调度（见 `EduBase.Cognitive.Scheduler`）。
   """
 
   import Ecto.Query, warn: false
@@ -81,6 +81,55 @@ defmodule EduBase.Cognitive do
         where: m.user_id == ^user.id and m.next_review_at <= ^now,
         select: count(m.id)
     )
+  end
+
+  @doc "全站学习统计：到期数、已点亮、已掌握（稳定度≥21）、连续天数（按全部作答流水）。"
+  def stats(%User{} = user) do
+    %{
+      due: due_count(user),
+      lit: Repo.aggregate(from(m in ItemMemory, where: m.user_id == ^user.id), :count),
+      mastered:
+        Repo.aggregate(
+          from(m in ItemMemory, where: m.user_id == ^user.id and m.stability >= 21.0),
+          :count
+        ),
+      streak: streak(user)
+    }
+  end
+
+  # 连续学习天数：今天有作答从今天往回数，否则从昨天起（按全部作答流水）
+  defp streak(%User{} = user) do
+    today = Date.utc_today()
+
+    dates =
+      Repo.all(
+        from a in EduBase.Study.Attempt,
+          where: a.user_id == ^user.id,
+          group_by: fragment("(? AT TIME ZONE 'UTC')::date", a.inserted_at),
+          order_by: [desc: fragment("(? AT TIME ZONE 'UTC')::date", a.inserted_at)],
+          select: fragment("(? AT TIME ZONE 'UTC')::date", a.inserted_at)
+      )
+
+    case dates do
+      [] ->
+        0
+
+      [latest | _] ->
+        if Date.diff(today, latest) > 1 do
+          0
+        else
+          start = if latest == today, do: today, else: Date.add(today, -1)
+          count_streak(MapSet.new(dates), start, 0)
+        end
+    end
+  end
+
+  defp count_streak(dates, date, acc) do
+    if MapSet.member?(dates, date) do
+      count_streak(dates, Date.add(date, -1), acc + 1)
+    else
+      acc
+    end
   end
 
   @doc """
@@ -284,6 +333,22 @@ defmodule EduBase.Cognitive do
         "subject" => article.subject,
         "summary" => article.summary
       }
+    else
+      _ -> nil
+    end
+  end
+
+  defp resolve_payload("ielts_word", ref_key) do
+    case EduBase.Ielts.get_word(ref_key) do
+      nil -> nil
+      word -> EduBase.Ielts.payload(word)
+    end
+  end
+
+  defp resolve_payload("custom_card", ref_key) do
+    with {id, ""} <- Integer.parse(ref_key),
+         %EduBase.Decks.Card{} = card <- Repo.get(EduBase.Decks.Card, id) do
+      EduBase.Decks.payload(card)
     else
       _ -> nil
     end

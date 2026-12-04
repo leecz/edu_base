@@ -28,6 +28,7 @@ defmodule Mix.Tasks.EduBase.Import do
       mix edu_base.import englishpod   # EnglishPod 365：data/EnglishPodPlayer（manifest + srt + md）
       mix edu_base.import math_techniques # 数学技巧库：data/math-mastery-master/techniques.json（含知识图谱建边）
       mix edu_base.import math_renhua3  # 仁华学校奥林匹克数学课本·小学三年级：data/renhua/grade3.json（30 讲）
+      mix edu_base.import ielts_words   # 雅思词汇：data/word-atlas（词光词库，CC BY 4.0）
       mix edu_base.import all        # 依次导入以上全部
       mix edu_base.import verify     # 抽样校验导入结果
 
@@ -49,7 +50,7 @@ defmodule Mix.Tasks.EduBase.Import do
 
   @batch_size 500
 
-  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod math_techniques math_renhua3)
+  @datasets ~w(chinese_chars chinese_words chinese_idioms strokes poems english_words nce englishpod math_techniques math_renhua3 ielts_words)
 
   # 新概念英语分册（跳过 data.json 中带 "(85)" 的复刻版）
   @nce_book_titles %{
@@ -141,6 +142,97 @@ defmodule Mix.Tasks.EduBase.Import do
 
   defp do_import("math_renhua3"),
     do: import_math_techniques_file(Path.join([data_dir(), "renhua", "grade3.json"]))
+
+  defp do_import("ielts_words"), do: import_ielts_words()
+
+  ## 雅思词汇（词光 Word Atlas 词库，CC BY 4.0）
+
+  # 词条全文在 data/word-atlas/data/word-atlas.json；
+  # 学习路径顺序与媒体位标志在 public/atlas/index.json 的 words 数组
+  # （[id, word, zh, ipa, cefr索引, topic索引, media]，数组下标即 path_order）。
+  defp import_ielts_words do
+    entries_path = Path.join([data_dir(), "word-atlas", "data", "word-atlas.json"])
+    index_path = Path.join([data_dir(), "word-atlas", "public", "atlas", "index.json"])
+
+    with {:ok, hash} <- check_file(entries_path),
+         {:ok, _} <- check_file(index_path),
+         {:ok, rows} when is_list(rows) <- Jason.decode(File.read!(entries_path)),
+         {:ok, index} <- Jason.decode(File.read!(index_path)) do
+      order_media =
+        index
+        |> Map.fetch!("words")
+        |> Enum.with_index()
+        |> Map.new(fn {[id, _word, _zh, _ipa, _cefr, _topic, media], order} ->
+          {id, {order, media}}
+        end)
+
+      now = now()
+
+      {n, _} =
+        rows
+        |> Enum.map(fn row ->
+          {order, media} =
+            Map.get(order_media, row["id"]) ||
+              Mix.raise("index.json 中找不到词条：#{row["id"]}")
+
+          %{
+            slug: row["id"],
+            word: row["w"],
+            uk: row["uk"],
+            us: row["us"],
+            senses: row["senses"] || [],
+            examples: row["ex"] || [],
+            collocations: row["col"] || [],
+            family: row["fam"] || [],
+            synonyms: row["syn"] || [],
+            antonyms: row["ant"] || [],
+            tip: row["tip"],
+            note: row["note"],
+            cefr: row["cefr"],
+            topic: row["topic"],
+            media: media,
+            path_order: order,
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+        |> Enum.chunk_every(@batch_size)
+        |> Enum.reduce({0, nil}, fn batch, {count, _} ->
+          {n, _} =
+            Repo.insert_all(EduBase.Ielts.Word, batch,
+              on_conflict:
+                {:replace,
+                 [
+                   :word,
+                   :uk,
+                   :us,
+                   :senses,
+                   :examples,
+                   :collocations,
+                   :family,
+                   :synonyms,
+                   :antonyms,
+                   :tip,
+                   :note,
+                   :cefr,
+                   :topic,
+                   :media,
+                   :path_order,
+                   :updated_at
+                 ]},
+              conflict_target: :slug,
+              timeout: 120_000
+            )
+
+          {count + n, nil}
+        end)
+
+      {:ok, n, hash}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, "词光数据文件格式不符：#{data_dir()}/word-atlas"}
+    end
+  end
 
   ## 数学技巧库（融会贯通项目 + 仁华三年级奥数课程）
 

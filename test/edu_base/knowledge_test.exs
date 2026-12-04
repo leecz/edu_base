@@ -65,7 +65,7 @@ defmodule EduBase.KnowledgeTest do
       memory
       |> ItemMemory.changeset(%{
         last_reviewed_at: DateTime.add(DateTime.utc_now(), -30 * 86400, :second),
-        interval_days: 3
+        stability: 3.0
       })
       |> Repo.update!()
 

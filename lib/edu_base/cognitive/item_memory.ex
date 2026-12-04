@@ -1,6 +1,10 @@
 defmodule EduBase.Cognitive.ItemMemory do
   @moduledoc """
-  用户对某个学习项的记忆状态（SM-2 调度参数与下次复习时间）。
+  用户对某个学习项的记忆状态（FSRS-6 调度参数与下次复习时间）。
+
+  `stability`（稳定度，R=90% 时的间隔天数）与 `difficulty`（难度 1~10）
+  是 FSRS 的核心状态；`interval_days` 为派生的整数天数（展示用）；
+  `ease_factor` 是 SM-2 遗留字段，已弃用（仅为兼容旧数据保留）。
   """
 
   use Ecto.Schema
@@ -12,6 +16,8 @@ defmodule EduBase.Cognitive.ItemMemory do
     field :ease_factor, :float, default: 2.5
     field :lapses, :integer, default: 0
     field :consecutive_failures, :integer, default: 0
+    field :stability, :float, default: 0.0
+    field :difficulty, :float, default: 0.0
 
     field :last_reviewed_at, :utc_datetime
     field :next_review_at, :utc_datetime
@@ -34,6 +40,8 @@ defmodule EduBase.Cognitive.ItemMemory do
       :ease_factor,
       :lapses,
       :consecutive_failures,
+      :stability,
+      :difficulty,
       :last_reviewed_at,
       :next_review_at,
       :retrievability,

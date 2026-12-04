@@ -47,6 +47,12 @@ defmodule EduBaseWeb.Router do
       live "/dashboard", DashboardLive, :index
       live "/study/sessions", StudyLive.Sessions, :index
       live "/study/sessions/:id", StudyLive.Session, :show
+      live "/ielts", IeltsLive.Today, :index
+      live "/ielts/atlas", IeltsLive.Atlas, :index
+      live "/ielts/word/:id", IeltsLive.Word, :show
+      live "/ielts/learn", IeltsLive.Learn, :index
+      live "/decks", DeckLive.Index, :index
+      live "/decks/:id", DeckLive.Show, :show
     end
 
     post "/users/update-password", UserSessionController, :update_password
@@ -74,6 +80,9 @@ defmodule EduBaseWeb.Router do
   scope "/", EduBaseWeb do
     pipe_through [:browser]
 
+    get "/math/graph", MathGraphRedirectController, :show
+    get "/math/graph/*path", MathGraphRedirectController, :show
+
     live_session :current_user,
       on_mount: [{EduBaseWeb.UserAuth, :mount_current_scope}] do
       live "/", HomeLive, :index
@@ -92,6 +101,9 @@ defmodule EduBaseWeb.Router do
       live "/englishpod", EnglishpodLive.Show, :index
       live "/englishpod/episodes/:id", EnglishpodLive.Show, :show
       live "/math", MathLive.Path, :index
+      live "/advanced-math", MathLive.Graph, :index
+      live "/advanced-math/:id", MathLive.Graph, :show
+      live "/advanced-math/:id/read", MathLive.Graph, :read
       live "/math/review", MathLive.Review, :index
       live "/math/progress", MathLive.Progress, :index
       live "/math/:code", MathLive.Learn, :show
@@ -104,6 +116,12 @@ defmodule EduBaseWeb.Router do
 
     # EnglishPod 音频流（从 DATA_DIR 读文件，支持 Range）
     get "/englishpod-audio/:filename", EnglishpodAudioController, :show
+
+    # 雅思词汇媒体（词光词库插画/音频，从 DATA_DIR 读文件，支持 Range）
+    get "/ielts-media/*path", IeltsMediaController, :show
+
+    # Algebrica 数学条目插图（仅 SVG / PNG）
+    get "/algebrica-media/*path", AlgebricaMediaController, :show
 
     # 自然拼读单文件应用（从 DATA_DIR/phonics-app 伺服）
     get "/phonics", PhonicsController, :show

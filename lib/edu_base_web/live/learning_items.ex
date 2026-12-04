@@ -8,6 +8,8 @@ defmodule EduBaseWeb.LearningItems do
     "chinese_char",
     "chinese_word",
     "english_word",
+    "ielts_word",
+    "custom_card",
     "poem",
     "nce_lesson",
     "englishpod_episode",
@@ -19,6 +21,8 @@ defmodule EduBaseWeb.LearningItems do
   def type_order, do: @type_order
 
   def type_label("english_word"), do: "单词"
+  def type_label("ielts_word"), do: "雅思"
+  def type_label("custom_card"), do: "自定义"
   def type_label("chinese_char"), do: "汉字"
   def type_label("chinese_word"), do: "词语"
   def type_label("poem"), do: "诗词"
@@ -29,6 +33,8 @@ defmodule EduBaseWeb.LearningItems do
   def type_label(type), do: type
 
   def type_badge_class("english_word"), do: "badge-primary"
+  def type_badge_class("ielts_word"), do: "badge-accent badge-outline"
+  def type_badge_class("custom_card"), do: "badge-info"
   def type_badge_class("chinese_char"), do: "badge-secondary"
   def type_badge_class("chinese_word"), do: "badge-secondary badge-outline"
   def type_badge_class("poem"), do: "badge-accent"
@@ -57,6 +63,13 @@ defmodule EduBaseWeb.LearningItems do
 
   @doc "学习项的主标题（从 content_payload 摘要中取）。"
   def item_title(%{type: "english_word", content_payload: p}), do: p["word"]
+  def item_title(%{type: "ielts_word", content_payload: p}), do: p["word"]
+
+  def item_title(%{type: "custom_card", content_payload: p}) do
+    front = p["front"] || ""
+    if String.length(front) > 40, do: String.slice(front, 0, 40) <> "…", else: front
+  end
+
   def item_title(%{type: "chinese_char", content_payload: p}), do: p["char"]
   def item_title(%{type: "chinese_word", content_payload: p}), do: p["word"]
   def item_title(%{type: "poem", content_payload: p}), do: p["title"]
@@ -70,6 +83,12 @@ defmodule EduBaseWeb.LearningItems do
   def item_subtitle(%{type: "english_word", content_payload: p}) do
     if p["phonetic"], do: "/#{p["phonetic"]}/", else: nil
   end
+
+  def item_subtitle(%{type: "ielts_word", content_payload: p}) do
+    [p["cefr"], p["zh"]] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
+  end
+
+  def item_subtitle(%{type: "custom_card", content_payload: p}), do: p["deck"]
 
   def item_subtitle(%{type: type, content_payload: p}) when type in ~w(chinese_char chinese_word),
     do: p["pinyin"]
@@ -102,6 +121,13 @@ defmodule EduBaseWeb.LearningItems do
 
   def item_path(%{type: "english_word", ref_key: ref_key}),
     do: "/dictionary/en?#{URI.encode_query(%{q: ref_key})}"
+
+  def item_path(%{type: "ielts_word", ref_key: ref_key}),
+    do: "/ielts/word/#{URI.encode(ref_key)}"
+
+  def item_path(%{type: "custom_card", content_payload: p}) do
+    if p["deck_id"], do: "/decks/#{p["deck_id"]}", else: "/decks"
+  end
 
   def item_path(%{type: "poem", content_payload: p}) do
     if p["title"], do: "/poetry?#{URI.encode_query(%{q: p["title"]})}", else: "/poetry"

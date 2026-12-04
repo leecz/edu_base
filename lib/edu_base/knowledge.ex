@@ -424,13 +424,12 @@ defmodule EduBase.Knowledge do
     }
   end
 
-  # R(t) = exp(-Δt/S)，未复习过视为 1（此时 micro_score 为 0，不影响分子）
+  # R(t) 取 FSRS 遗忘曲线，未复习过视为 1（此时 micro_score 为 0，不影响分子）
   defp retrievability(nil, _now), do: 1.0
   defp retrievability(%ItemMemory{last_reviewed_at: nil}, _now), do: 1.0
 
   defp retrievability(%ItemMemory{} = memory, now) do
-    elapsed_days = max(DateTime.diff(now, memory.last_reviewed_at, :second) / 86400, 0)
-    :math.exp(-elapsed_days / max(memory.interval_days, 1))
+    EduBase.Cognitive.Scheduler.retrievability(memory, now)
   end
 
   ## 数据加载（按挂载引用批量取用户记忆与作答统计）
